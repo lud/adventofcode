@@ -8,15 +8,19 @@ defmodule AdventOfCode.Solutions.Y26.Day01 do
   end
 
   def part_one(problem) do
+    three_by(problem, :desc)
+  end
+
+  def part_two(problem) do
+    three_by(problem, :asc)
+  end
+
+  defp three_by(problem, direction) do
     problem
     |> Enum.frequencies()
-    |> Enum.sort_by(&elem(&1, 1), :desc)
+    |> Enum.sort_by(&elem(&1, 1), direction)
     |> Enum.take(3)
     |> Enum.map(&elem(&1, 0))
     |> Enum.reduce(&Kernel.*/2)
   end
-
-  # def part_two(problem) do
-  #   problem
-  # end
 end

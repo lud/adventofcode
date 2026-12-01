@@ -46,17 +46,33 @@ defmodule AdventOfCode.Solutions.Y26.Day01Test do
     assert {:ok, @part_one_solution} == AoC.run(2026, 1, :part_one)
   end
 
-  # test "part two example" do
-  #   input = ~S"""
-  #   This is an
-  #   example input.
-  #   replace with
-  #   an example from
-  #   the AoC website.
-  #   """
-  #
-  #   assert CHANGE_ME == solve(input, :part_two)
-  # end
+  test "part two example" do
+    input = ~S"""
+    57
+    57
+    55
+    57
+    76
+    78
+    57
+    45
+    43
+    78
+    43
+    76
+    43
+    78
+    57
+    45
+    57
+    76
+    43
+    43
+    76
+    """
+
+    assert 193_050 == solve(input, :part_two)
+  end
 
   # @part_two_solution CHANGE_ME
   #
