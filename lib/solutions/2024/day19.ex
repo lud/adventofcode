@@ -42,7 +42,7 @@ defmodule AdventOfCode.Solutions.Y24.Day19 do
   defp possible_target?(target, [{h, b} | t], towels) do
     sub_match? =
       case target do
-        <<^h::binary-size(b), rest::binary>> -> possible_target?(rest, towels, towels)
+        <<^h::binary-size(^b), rest::binary>> -> possible_target?(rest, towels, towels)
         _ -> false
       end
 
@@ -80,7 +80,7 @@ defmodule AdventOfCode.Solutions.Y24.Day19 do
     new_suffixes =
       Enum.flat_map(towels, fn {h, b} ->
         case target_suffix do
-          <<^h::binary-size(b), rest::binary>> -> [{rest, suffix_score}]
+          <<^h::binary-size(^b), rest::binary>> -> [{rest, suffix_score}]
           _ -> []
         end
       end)

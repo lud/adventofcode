@@ -64,7 +64,7 @@ defmodule AdventOfCode.Solutions.Y20.Day14 do
       Enum.reduce(mask, <<value::integer-36>>, fn {bit, pos}, bin ->
         left_bits = 36 - pos - 1
         right_bits = pos
-        <<left::size(left_bits), _::size(1), right::size(right_bits)>> = bin
+        <<left::size(^left_bits), _::size(1), right::size(^right_bits)>> = bin
         <<left::size(left_bits), bit::size(1), right::size(right_bits)>>
       end)
 
@@ -112,7 +112,7 @@ defmodule AdventOfCode.Solutions.Y20.Day14 do
   defp set_bit(addr, pos, v) do
     left_bits = 36 - pos - 1
     right_bits = pos
-    <<left::size(left_bits), _::size(1), right::size(right_bits)>> = <<addr::integer-36>>
+    <<left::size(^left_bits), _::size(1), right::size(^right_bits)>> = <<addr::integer-36>>
     <<masked::integer-36>> = <<left::size(left_bits), v::size(1), right::size(right_bits)>>
     masked
   end

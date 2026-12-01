@@ -49,7 +49,7 @@ defmodule AdventOfCode.Solutions.Y23.Day13 do
   end
 
   defp fix_pattern(pattern, x, y) do
-    List.update_at(pattern, y, fn <<prev::binary-size(x), c, rest::binary>> ->
+    List.update_at(pattern, y, fn <<prev::binary-size(^x), c, rest::binary>> ->
       new_c =
         case c do
           ?. -> ?#

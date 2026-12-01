@@ -3,15 +3,6 @@ defmodule AdventOfCode.Solutions.Y19.Day17Test do
   alias AdventOfCode.Solutions.Y19.Day17, as: Solution, warn: false
   use ExUnit.Case, async: true
 
-  defp solve(input, part) do
-    problem =
-      input
-      |> Input.as_file()
-      |> Solution.parse(part)
-
-    apply(Solution, part, [problem])
-  end
-
   test "alignment parameter" do
     {grid, _, _} =
       Solution.parse_grid("""

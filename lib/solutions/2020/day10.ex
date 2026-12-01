@@ -1,6 +1,5 @@
 defmodule AdventOfCode.Solutions.Y20.Day10 do
   alias AoC.Input
-  require ExUnit.Assertions
 
   @type input_path :: binary
   @type file :: input_path | %AoC.Input.TestInput{}
