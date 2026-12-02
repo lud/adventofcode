@@ -32,23 +32,25 @@ defmodule AdventOfCode.Solutions.Y26.Day02Test do
     assert 35 == solve(input, :part_one)
   end
 
-  # @part_one_solution CHANGE_ME
-  #
-  # test "part one solution" do
-  #   assert {:ok, @part_one_solution} == AoC.run(2026, 2, :part_one)
-  # end
+  @part_one_solution 3716
 
-  # test "part two example" do
-  #   input = ~S"""
-  #   This is an
-  #   example input.
-  #   replace with
-  #   an example from
-  #   the AoC website.
-  #   """
-  #
-  #   assert CHANGE_ME == solve(input, :part_two)
-  # end
+  test "part one solution" do
+    assert {:ok, @part_one_solution} == AoC.run(2026, 2, :part_one)
+  end
+
+  test "part two example" do
+    input = ~S"""
+    rybryb
+    """
+
+    assert 32 == solve(input, :part_two)
+
+    input = ~S"""
+    groovyyoyo
+    """
+
+    assert 55 == solve(input, :part_two)
+  end
 
   # @part_two_solution CHANGE_ME
   #

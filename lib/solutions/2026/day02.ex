@@ -3,7 +3,7 @@ defmodule AdventOfCode.Solutions.Y26.Day02 do
 
   wps = String.graphemes("roygbv")
 
-  wps2 = (wps ++ wps) |> dbg()
+  wps2 = wps ++ wps
 
   @distances (for a <- wps, b <- wps, into: %{} do
                 dist =
@@ -17,12 +17,28 @@ defmodule AdventOfCode.Solutions.Y26.Day02 do
                 {{a, b}, dist}
               end)
 
+  @farthest Map.new(wps, fn c ->
+              priority =
+                @distances
+                |> Enum.filter(fn {{a, _}, _} -> a == c end)
+                |> Enum.sort_by(fn {{_, _}, d} -> d end, :desc)
+                |> Enum.map(fn {{_, b}, _} -> b end)
+
+              {c, priority}
+            end)
+
   def parse(input, _part) do
     Input.read!(input) |> String.trim() |> String.graphemes()
   end
 
   def part_one(problem) do
     count_distance("r", problem, 0)
+  end
+
+  def part_two(problem) do
+    pool = Enum.reduce(problem, %{}, fn c, map -> Map.update(map, c, 1, &(&1 + 1)) end)
+    problem = rewrite("r", pool)
+    part_one(problem)
   end
 
   defp count_distance(current, [next | nexts], acc) do
@@ -33,7 +49,21 @@ defmodule AdventOfCode.Solutions.Y26.Day02 do
     acc
   end
 
-  # def part_two(problem) do
-  #   problem
-  # end
+  defp rewrite(current, pool) when map_size(pool) > 0 do
+    candidates = Map.fetch!(@farthest, current)
+    {next, pool} = take_farthest(pool, candidates)
+    [next | rewrite(next, pool)]
+  end
+
+  defp rewrite(_current, pool) when map_size(pool) == 0 do
+    []
+  end
+
+  defp take_farthest(pool, [c | candidates]) do
+    case pool do
+      %{^c => 1} -> {c, Map.delete(pool, c)}
+      %{^c => n} -> {c, Map.put(pool, c, n - 1)}
+      _ -> take_farthest(pool, candidates)
+    end
+  end
 end
