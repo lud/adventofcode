@@ -36,7 +36,7 @@ defmodule AdventOfCode.Solutions.Y26.Day02 do
   end
 
   def part_two(problem) do
-    pool = Enum.reduce(problem, %{}, fn c, map -> Map.update(map, c, 1, &(&1 + 1)) end)
+    pool = Enum.frequencies(problem)
     problem = rewrite("r", pool)
     part_one(problem)
   end
