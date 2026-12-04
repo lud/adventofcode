@@ -7,5 +7,23 @@ play:
 benchmark *args:
   mix aoc.run -b {{args}}
 
+_gentest part *args:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  url=$(mix aoc.url {{args}} | grep https)
+  year=$(sed -E 's#.*/([0-9]+)/day/[0-9]+$#\1#' <<< "$url")
+  day=$(printf "%02d" "$(sed -E 's#.*/day/([0-9]+)$#\1#' <<< "$url")")
+  puzzle=priv/puzzles/$year/day-$day.md
+  tests=test/$year/day${day}_test.exs
+  claude -p "Year $year, day $day, part {{part}}. Puzzle description: $puzzle. Solution file: lib/solutions/$year/day$day.ex. Test file: $tests." \
+    --append-system-prompt-file prompts/gentest.md \
+    --tools "Read,Edit" \
+    --permission-mode acceptEdits
+  if [ -f "$tests" ]; then mix format "$tests"; fi
+
+gentest-p1 *args: (_gentest "1" args)
+
+gentest-p2 *args: (_gentest "2" args)
+
 repo:
   nohup firefox https://github.com/lud/adventofcode/ >/dev/null 2>&1 &
