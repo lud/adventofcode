@@ -61,11 +61,11 @@ defmodule AdventOfCode.Solutions.Y26.Day04Test do
     assert 16 == solve(input, :part_one)
   end
 
-  # @part_one_solution CHANGE_ME
-  #
-  # test "part one solution" do
-  #   assert {:ok, @part_one_solution} == AoC.run(2026, 4, :part_one)
-  # end
+  @part_one_solution 8119
+
+  test "part one solution" do
+    assert {:ok, @part_one_solution} == AoC.run(2026, 4, :part_one)
+  end
 
   # test "part two example" do
   #   input = ~S"""
