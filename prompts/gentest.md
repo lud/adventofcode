@@ -18,10 +18,32 @@ with `mix aoc.create`.
 
 ## What to test
 
-- Use every example given in the puzzle description for the requested part: an
-  example input together with the answer the text states for it.
-- Use only those examples. Add no other inputs, edge cases or tests of your own.
-- For part 2, read the "Part Two" section only.
+The tests drive the solution one small step at a time, so split the examples
+into unit parts whenever possible.
+
+1. Find every example of the requested part: an example input and the answer
+   the text states for it. For part 2, read the "Part Two" section only.
+2. Split each example input into its units: the smallest pieces the answer is
+   built from, such as one line, one block between blank lines or one item of a
+   comma-separated list. Splitting is possible when the answer combines a value
+   per unit (a sum, a count, a product, a maximum…), so that a unit alone is a
+   valid input whose answer is that unit's value.
+3. For each unit, find its value in the text: stated next to it, in a list or
+   table, or in a breakdown of the total such as `16 (3 + 2 + 5 + 4 + 1 + 1)`
+   that you can match to the units in order. Never compute a value yourself.
+4. Add one `input` and `assert` pair per unit with a value, in the order of the
+   input, then one for the whole input with the total, all in the same test
+   (see "Test layout").
+
+For instance, if the answer is the sum of a value per line and the text says
+the line `abc` gives 3, add `abc` alone as an input that gives 3.
+
+A unit counts only if it is a valid puzzle input on its own and its value is
+exactly what the puzzle question asks for, computed for that unit alone.
+Intermediate states, partial computations and values of another kind are not
+examples. When an example cannot be split this way, keep it whole.
+
+Use only those examples. Add no other inputs, edge cases or tests of your own.
 
 ## What you may change
 
@@ -43,8 +65,8 @@ leave the `part two solution` test commented out.
 
 ## Test layout
 
-All the examples of a part go in that part's single example test, one after the
-other, each one rebinding `input` and asserting right after:
+The examples of a part go in that part's example test, one after the other,
+each one rebinding `input` and asserting right after:
 
 ```elixir
   test "part one example" do
@@ -62,6 +84,15 @@ other, each one rebinding `input` and asserting right after:
   end
 ```
 
+- Keep the units split from one example together with that example, in one
+  test.
+- A part may have several example tests when the puzzle gives several large
+  example inputs, or examples that show different aspects (another rule, an
+  edge case the text points out): one test each reads better there. Short
+  inputs, such as the units split from one example, stay together in one test.
+  Place extra tests right after the part's example test and name them after
+  what they check: `test "part one example - <aspect>"`.
+- Put the examples in the order they appear in the puzzle text.
 - Copy each example input verbatim inside the `~S"""` heredoc, indented to the
   level of the closing `"""`.
 - When part 2 uses the same example input as part 1, copy it again in the part 2

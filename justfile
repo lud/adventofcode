@@ -18,7 +18,7 @@ _gentest part *args:
   claude -p "Year $year, day $day, part {{part}}. Puzzle description: $puzzle. Solution file: lib/solutions/$year/day$day.ex. Test file: $tests." \
     --append-system-prompt-file prompts/gentest.md \
     --tools "Read,Edit" \
-    --permission-mode acceptEdits
+    --permission-mode acceptEdits < /dev/null
   if [ -f "$tests" ]; then mix format "$tests"; fi
 
 gentest-p1 *args: (_gentest "1" args)
