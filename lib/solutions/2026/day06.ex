@@ -7,12 +7,9 @@ defmodule AdventOfCode.Solutions.Y26.Day06 do
     |> Enum.flat_map(&parse_line/1)
     |> Enum.reduce(%{}, fn {a, b}, acc ->
       acc
-
-      acc
       |> Map.update(a, [b], &[b | &1])
       |> Map.update(b, [a], &[a | &1])
     end)
-    |> dbg()
   end
 
   defp parse_line(line) do
@@ -28,16 +25,12 @@ defmodule AdventOfCode.Solutions.Y26.Day06 do
   end
 
   defp shrink_middle(mesh) do
-    {keep, deleted} =
-      Enum.partition(mesh, fn {k, neighs} ->
-        keep? = length(neighs) == 4
-      end)
-      |> dbg()
+    {keep, deleted} = Enum.split_with(mesh, fn {_, neighs} -> length(neighs) == 4 end)
 
-    deleted_ids = Enum.map(deleted, &elem(&1, 0)) |> dbg()
+    deleted_ids = Enum.map(deleted, &elem(&1, 0))
     keep = Map.new(keep, fn {id, neighs} -> {id, neighs -- deleted_ids} end)
 
-    case map_size(keep) |> dbg() do
+    case map_size(keep) do
       1 -> keep
       _ -> shrink_middle(keep)
     end
@@ -75,7 +68,6 @@ defmodule AdventOfCode.Solutions.Y26.Day06 do
 
   def part_two(mesh, init_coords, target) do
     [north_west | rest_corners] =
-      corners =
       mesh
       |> Enum.map(fn {id, neighs} -> {id, length(neighs)} end)
       |> Enum.group_by(&elem(&1, 1), &elem(&1, 0))
@@ -89,7 +81,6 @@ defmodule AdventOfCode.Solutions.Y26.Day06 do
 
     # We take one arbitrarily, it's the north border with east positions
     [north_border | _] = Enum.sort_by(borders, &length/1)
-    north_border
 
     # start creating coordinates. east goes from 0 to ..., and our north border
     # has y=0, so going south Y increases. Not important since we'll flip all
@@ -98,11 +89,19 @@ defmodule AdventOfCode.Solutions.Y26.Day06 do
     # - in this repo a "grid" is %{ {x,y} => data }
     # - here we have the opposite: %{ id => {x,y} }
     #
-    # So we call that an index
+    # So we call that an index. Initialize it from our north border and loop to
+    # build each row
     index = Map.new(north_border, fn {id, east} -> {id, {_x = east, 0}} end)
-
     index = build_index_from_north(index, _mesh_rest = Map.drop(mesh, Map.keys(index)))
 
+    # finally we are only interested in our IDs 1,2,3 and target
+    index = Map.take(index, [1, 2, 3, target])
+
+    permutations = all_rotations(index) ++ all_rotations(flip_x(index))
+
+    {x, y} = Enum.find_value(permutations, &check_permutation(&1, init_coords, target))
+
+    "#{x},#{y}"
   end
 
   defp build_index_from_north(index, mesh_rest) when map_size(mesh_rest) == 0 do
@@ -110,7 +109,6 @@ defmodule AdventOfCode.Solutions.Y26.Day06 do
   end
 
   defp build_index_from_north(index, mesh_rest) when map_size(mesh_rest) > 0 do
-    mesh_rest |> dbg()
     # Let's find our next row from north. It's all IDs that are not in the
     # index but touch the index. Each ID that touches one of the index will
     # inherit east, and get north + 1
@@ -118,18 +116,15 @@ defmodule AdventOfCode.Solutions.Y26.Day06 do
     new_row_data =
       Enum.flat_map(mesh_rest, fn {id, neighs} ->
         if Map.has_key?(index, id) do
-          IO.puts("already in row")
           []
         else
-          IO.puts("NOT in row")
-
           # TODO refactor filter should always be zero or 1 result, so use
           # Enum.find()
-          case Enum.filter(neighs, &Map.has_key?(index, &1)) do
-            [] ->
+          case Enum.find(neighs, &Map.has_key?(index, &1)) do
+            nil ->
               []
 
-            [neigh] ->
+            neigh ->
               {east, north} = Map.fetch!(index, neigh)
               [{id, {east, north + 1}}]
           end
@@ -143,17 +138,14 @@ defmodule AdventOfCode.Solutions.Y26.Day06 do
 
   # returns a lst
   defp follow_border(origin, target, mesh) do
-    IO.puts("---- short #{origin} -> #{target}")
     follow_border(%{origin => {:root, 0}}, target, mesh, %{origin => {:root, 0}})
   end
 
   defp follow_border(opens, target, mesh, closed) when map_size(opens) > 0 do
-    IO.puts("--------------")
-
     candidates =
       opens
       |> Enum.flat_map(fn
-        {open_id, {prev_id, dist}} ->
+        {open_id, {_, dist}} ->
           mesh
           |> Map.fetch!(open_id)
           |> Enum.filter(&(not Map.has_key?(closed, &1)))
@@ -165,20 +157,18 @@ defmodule AdventOfCode.Solutions.Y26.Day06 do
       |> Enum.reduce(%{}, fn map1, map2 ->
         # duplicate opens are backtrackigs and diverting from our border, we
         # don't care, we just have to keep lowest value to protect east distance
-        Map.merge(map1, map2, fn k, {_, da} = a, {_, db} = b -> if a <= b, do: a, else: b end)
+        Map.merge(map1, map2, fn _, {_, _} = a, {_, _} = b -> if a <= b, do: a, else: b end)
       end)
 
     # first time we encounter an ID is always the best path so opens is just
     # "unseen yet" and closed is added "unseen yet" too
     opens = Map.filter(candidates, fn {k, _} -> not Map.has_key?(closed, k) end)
-    closed = Map.merge(closed, candidates, fn k, a, _ -> a end)
+    closed = Map.merge(closed, candidates, fn _, a, _ -> a end)
 
     follow_border(opens, target, mesh, closed)
   end
 
   defp follow_border(opens, target, _, closed) when opens == %{} do
-    closed |> dbg()
-
     Stream.unfold(
       target,
       fn
@@ -191,5 +181,30 @@ defmodule AdventOfCode.Solutions.Y26.Day06 do
       end
     )
     |> Enum.reverse()
+  end
+
+  defp all_rotations(index) do
+    rot_1 = Map.new(index, fn {id, {x, y}} -> {id, {-y, x}} end)
+    rot_2 = Map.new(rot_1, fn {id, {x, y}} -> {id, {-y, x}} end)
+    rot_3 = Map.new(rot_2, fn {id, {x, y}} -> {id, {-y, x}} end)
+
+    [index, rot_1, rot_2, rot_3]
+  end
+
+  defp flip_x(index) do
+    Map.new(index, fn {id, {x, y}} -> {id, {-x, y}} end)
+  end
+
+  defp check_permutation(index, init_coords, target) do
+    {x1, y1} = Map.fetch!(init_coords, 1)
+    {xa1, ya1} = Map.fetch!(index, 1)
+    {addx, addy} = {x1 - xa1, y1 - ya1}
+    index = Map.new(index, fn {id, {x, y}} -> {id, {x + addx, y + addy}} end)
+
+    if Map.fetch!(index, 2) == Map.fetch!(init_coords, 2) and Map.fetch!(index, 3) == Map.fetch!(init_coords, 3) do
+      Map.fetch!(index, target)
+    else
+      nil
+    end
   end
 end

@@ -50,9 +50,9 @@ defmodule AdventOfCode.Solutions.Y26.Day06Test do
              ])
   end
 
-  # @part_two_solution CHANGE_ME
-  #
-  # test "part two solution" do
-  #   assert {:ok, @part_two_solution} == AoC.run(2026, 6, :part_two)
-  # end
+  @part_two_solution "30,50"
+
+  test "part two solution" do
+    assert {:ok, @part_two_solution} == AoC.run(2026, 6, :part_two)
+  end
 end
