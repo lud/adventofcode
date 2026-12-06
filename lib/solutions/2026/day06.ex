@@ -74,9 +74,122 @@ defmodule AdventOfCode.Solutions.Y26.Day06 do
   #   the "projection".
 
   def part_two(mesh, init_coords, target) do
-    mesh
-    |> Enum.map(fn {id, neighs} -> {id, length(neighs)} end)
-    |> dbg()
-    |> Enum.group_by(&elem(&1, 1), &elem(&1, 0))
+    [north_west | rest_corners] =
+      corners =
+      mesh
+      |> Enum.map(fn {id, neighs} -> {id, length(neighs)} end)
+      |> Enum.group_by(&elem(&1, 1), &elem(&1, 0))
+      |> Map.fetch!(2)
+
+    # This is the list of paths to the 3 other corners from north_west,
+    # following a border, with the "east" value. One of them is longer, it's not
+    # acually a border, it's a manhattant diagonal (following 2 borders with
+    # test input but not sure if my algorithm can't take paths in the middle).
+    borders = Enum.map(rest_corners, &follow_border(north_west, &1, mesh))
+
+    # We take one arbitrarily, it's the north border with east positions
+    [north_border | _] = Enum.sort_by(borders, &length/1)
+    north_border
+
+    # start creating coordinates. east goes from 0 to ..., and our north border
+    # has y=0, so going south Y increases. Not important since we'll flip all
+    # the way
+    #
+    # - in this repo a "grid" is %{ {x,y} => data }
+    # - here we have the opposite: %{ id => {x,y} }
+    #
+    # So we call that an index
+    index = Map.new(north_border, fn {id, east} -> {id, {_x = east, 0}} end)
+
+    index = build_index_from_north(index, _mesh_rest = Map.drop(mesh, Map.keys(index)))
+
+  end
+
+  defp build_index_from_north(index, mesh_rest) when map_size(mesh_rest) == 0 do
+    index
+  end
+
+  defp build_index_from_north(index, mesh_rest) when map_size(mesh_rest) > 0 do
+    mesh_rest |> dbg()
+    # Let's find our next row from north. It's all IDs that are not in the
+    # index but touch the index. Each ID that touches one of the index will
+    # inherit east, and get north + 1
+
+    new_row_data =
+      Enum.flat_map(mesh_rest, fn {id, neighs} ->
+        if Map.has_key?(index, id) do
+          IO.puts("already in row")
+          []
+        else
+          IO.puts("NOT in row")
+
+          # TODO refactor filter should always be zero or 1 result, so use
+          # Enum.find()
+          case Enum.filter(neighs, &Map.has_key?(index, &1)) do
+            [] ->
+              []
+
+            [neigh] ->
+              {east, north} = Map.fetch!(index, neigh)
+              [{id, {east, north + 1}}]
+          end
+        end
+      end)
+
+    index = Enum.reduce(new_row_data, index, fn {id, {x, y}}, index -> Map.put(index, id, {x, y}) end)
+
+    build_index_from_north(index, Map.drop(mesh_rest, Map.keys(index)))
+  end
+
+  # returns a lst
+  defp follow_border(origin, target, mesh) do
+    IO.puts("---- short #{origin} -> #{target}")
+    follow_border(%{origin => {:root, 0}}, target, mesh, %{origin => {:root, 0}})
+  end
+
+  defp follow_border(opens, target, mesh, closed) when map_size(opens) > 0 do
+    IO.puts("--------------")
+
+    candidates =
+      opens
+      |> Enum.flat_map(fn
+        {open_id, {prev_id, dist}} ->
+          mesh
+          |> Map.fetch!(open_id)
+          |> Enum.filter(&(not Map.has_key?(closed, &1)))
+          |> case do
+            [] -> []
+            ids -> [Map.new(ids, fn next_id -> {next_id, {open_id, dist + 1}} end)]
+          end
+      end)
+      |> Enum.reduce(%{}, fn map1, map2 ->
+        # duplicate opens are backtrackigs and diverting from our border, we
+        # don't care, we just have to keep lowest value to protect east distance
+        Map.merge(map1, map2, fn k, {_, da} = a, {_, db} = b -> if a <= b, do: a, else: b end)
+      end)
+
+    # first time we encounter an ID is always the best path so opens is just
+    # "unseen yet" and closed is added "unseen yet" too
+    opens = Map.filter(candidates, fn {k, _} -> not Map.has_key?(closed, k) end)
+    closed = Map.merge(closed, candidates, fn k, a, _ -> a end)
+
+    follow_border(opens, target, mesh, closed)
+  end
+
+  defp follow_border(opens, target, _, closed) when opens == %{} do
+    closed |> dbg()
+
+    Stream.unfold(
+      target,
+      fn
+        :root ->
+          nil
+
+        id ->
+          {prev, dist} = Map.fetch!(closed, id)
+          {{id, dist}, prev}
+      end
+    )
+    |> Enum.reverse()
   end
 end
