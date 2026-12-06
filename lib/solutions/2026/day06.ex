@@ -43,7 +43,7 @@ defmodule AdventOfCode.Solutions.Y26.Day06 do
     end
   end
 
-  # def part_two(problem) do
-  #   problem
-  # end
+  def part_two(problem) do
+    problem
+  end
 end

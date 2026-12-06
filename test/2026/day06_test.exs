@@ -3,13 +3,13 @@ defmodule AdventOfCode.Solutions.Y26.Day06Test do
   alias AdventOfCode.Solutions.Y26.Day06, as: Solution, warn: false
   use ExUnit.Case, async: true
 
-  defp solve(input, part) do
+  defp solve(input, part, args \\ []) do
     problem =
       input
       |> Input.as_file()
       |> Solution.parse(part)
 
-    apply(Solution, part, [problem])
+    apply(Solution, part, [problem | args])
   end
 
   test "part one example" do
@@ -32,17 +32,23 @@ defmodule AdventOfCode.Solutions.Y26.Day06Test do
     assert {:ok, @part_one_solution} == AoC.run(2026, 6, :part_one)
   end
 
-  # test "part two example" do
-  #   input = ~S"""
-  #   This is an
-  #   example input.
-  #   replace with
-  #   an example from
-  #   the AoC website.
-  #   """
-  #
-  #   assert CHANGE_ME == solve(input, :part_two)
-  # end
+  test "part two example" do
+    input = ~S"""
+    7-8
+    6-9,8
+    1-4,6
+    5-7,6,2
+    9-2,4
+    3-1
+    8-3
+    """
+
+    assert "12,22" ==
+             solve(input, :part_two, [
+               _positions = %{1 => {11, 20}, 2 => {10, 22}, 3 => {12, 20}},
+               _target = 7
+             ])
+  end
 
   # @part_two_solution CHANGE_ME
   #

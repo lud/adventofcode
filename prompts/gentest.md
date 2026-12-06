@@ -10,11 +10,17 @@ Read the puzzle description file. If it does not exist, stop right away: change
 no file, and answer with one line saying the puzzle description is missing and
 must be fetched with `mix aoc.puzzle` (or `mix aoc.create`).
 
-If the part is 2 and the description has no "Part Two" section, stop the same
-way and say that Part Two is not unlocked yet.
-
 If the test file does not exist, stop the same way and say it must be created
 with `mix aoc.create`.
+
+If the part is 2 and the description has no "Part Two" section, the local file
+may predate the part 1 answer. Read the test file: when it sets
+`@part_one_solution` to a value (not `CHANGE_ME`, for instance
+`@part_one_solution 1555`), part 1 is solved, so run
+`mix aoc.fetch_puzzle -y <year> -d <day>` once to download the description
+again, then read the puzzle description file again. If it still has no
+"Part Two" section, or if part 1 is not solved, stop the same way and say that
+Part Two is not unlocked yet.
 
 ## What to test
 
@@ -130,13 +136,45 @@ each one rebinding `input` and asserting right after:
 
 ## Example parameters
 
-Some examples use a parameter that differs from the real puzzle (for example
-"after 10 steps" where the real puzzle asks for 1000). Call `solve(input, part)`
-as is and mention the parameter in your final message.
+Some examples use parameters that differ from the real puzzle: "after 10 steps"
+where the real puzzle asks for 1000, other starting coordinates, another target
+item. The example test passes them to the part function as extra arguments.
+
+1. List every value the example sets differently from the real puzzle, as stated
+   in the text.
+2. When existing tests already pass such arguments to the part function, follow
+   them. Otherwise, once the example tests are written, propose the arguments to
+   the user and wait for the answer: their order and Elixir shape (an integer, a
+   tuple, a map…), with the values the example uses. Give no hint on how to solve the puzzle. Write the tests with the
+   arguments the user confirms or gives instead.
+3. Change `solve` to take the arguments as a list with an empty default, so the
+   tests that pass none stay unchanged:
+
+   ```elixir
+     defp solve(input, part, args \\ []) do
+       problem =
+         input
+         |> Input.as_file()
+         |> Solution.parse(part)
+
+       apply(Solution, part, [problem | args])
+     end
+   ```
+
+4. Name each argument in the call with an underscored binding:
+
+   ```elixir
+       assert 123 == solve(input, :part_two, [_steps = 10, _start = {0, 0}])
+   ```
+
+The part function then takes the extra arguments in the example test, while the
+`part one solution` and `part two solution` tests still call it with the problem
+alone.
 
 ## Final message
 
 List the examples you added (a few words each, with the expected value), plus
-any example parameter notes. Nothing else. When you need the user to confirm an
-API for rule examples, ask after this list, then end with a new list of the
-tests you added once they answer.
+the extra arguments each test passes. Nothing else. When you need the user to
+confirm an API for rule examples or the arguments for example parameters, ask
+after this list, then end with a new list of the tests you added once they
+answer.
