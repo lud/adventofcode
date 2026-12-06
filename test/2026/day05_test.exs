@@ -66,9 +66,9 @@ defmodule AdventOfCode.Solutions.Y26.Day05Test do
     assert 8192 == Solution.apply_button(8192, multiply)
   end
 
-  # @part_two_solution CHANGE_ME
-  #
-  # test "part two solution" do
-  #   assert {:ok, @part_two_solution} == AoC.run(2026, 5, :part_two)
-  # end
+  @part_two_solution 40_020_712
+
+  test "part two solution" do
+    assert {:ok, @part_two_solution} == AoC.run(2026, 5, :part_two)
+  end
 end
