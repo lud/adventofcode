@@ -47,6 +47,24 @@ defmodule AdventOfCode.Solutions.Y26.Day05 do
     Enum.sum(all)
   end
 
+  def part_two(buttons) do
+    init = MapSet.new([0])
+
+    Stream.cycle([nil])
+    |> Enum.reduce_while({init, init}, fn _, {all, next} ->
+      news = apply_all(next, buttons)
+      next = MapSet.difference(news, all)
+      all = MapSet.union(all, news)
+
+      case MapSet.size(next) do
+        0 -> {:halt, all}
+        _ -> {:cont, {all, next}}
+      end
+    end)
+    |> Enum.sum()
+    |> dbg()
+  end
+
   defp apply_all(states, buttons) do
     for s <- states, b <- buttons, reduce: MapSet.new() do
       nexts ->
@@ -93,8 +111,4 @@ defmodule AdventOfCode.Solutions.Y26.Day05 do
   defp apply_button_raw(v, :bksp) do
     div(v, 10)
   end
-
-  # def part_two(problem) do
-  #   problem
-  # end
 end

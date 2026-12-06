@@ -52,13 +52,13 @@ defmodule AdventOfCode.Solutions.Y26.Day05Test do
     assert {:ok, @part_one_solution} == AoC.run(2026, 5, :part_one)
   end
 
-  # test "part two example" do
-  #   input = ~S"""
-  #   [9] [*9] [/2] [1->9] [oct] [bksp]
-  #   """
+  test "part two example" do
+    input = ~S"""
+    [9] [*9] [/2] [1->9] [oct] [bksp]
+    """
 
-  #   assert 35_332_647 == solve(input, :part_two)
-  # end
+    assert 35_332_647 == solve(input, :part_two)
+  end
 
   test "part two example - four digits limit" do
     multiply = Solution.parse_button("*2")
