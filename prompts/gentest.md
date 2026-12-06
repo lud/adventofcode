@@ -43,7 +43,33 @@ exactly what the puzzle question asks for, computed for that unit alone.
 Intermediate states, partial computations and values of another kind are not
 examples. When an example cannot be split this way, keep it whole.
 
-Use only those examples. Add no other inputs, edge cases or tests of your own.
+Use only examples from the puzzle text: add no inputs, edge cases or values of
+your own. The text's examples of a single rule are covered in "Rule examples".
+
+## Rule examples
+
+Besides input and answer pairs, the text often shows one rule at work on a
+value: "if the screen shows `4096`, pushing `[*2]` gives `8192`", "pushing
+`[*2]` on `8192` has no effect". Test these too, by calling the function of the
+solution that applies that rule.
+
+1. List the rule examples of the requested part: a starting value, the rule or
+   item applied to it, and the result, all stated in the text. Never compute a
+   result yourself.
+2. List the public functions (`def`) of the solution file, other than
+   `parse/2`, `part_one/1` and `part_two/1`, and read the existing tests that
+   call them: follow how they build the arguments (for instance with another
+   public parse function) and their layout.
+3. When a public function fits a rule example, use it without asking.
+4. When no public function fits, never invent one on your own. Once the example
+   tests are written, propose the API to the user and wait for the answer: the
+   name, arguments and return value of each function the tests would call,
+   derived from the wording of the puzzle, with the rule examples each one would
+   cover. Give no implementation and no hint on how to solve the puzzle. Write
+   the tests with the API the user confirms or gives instead, or skip them if
+   the user says so.
+5. Group the asserts in `test "part one example - <rule>"` (or `part two`),
+   right after the part's example tests, one test per rule.
 
 ## What you may change
 
@@ -111,4 +137,6 @@ as is and mention the parameter in your final message.
 ## Final message
 
 List the examples you added (a few words each, with the expected value), plus
-any example parameter notes. Nothing else.
+any example parameter notes. Nothing else. When you need the user to confirm an
+API for rule examples, ask after this list, then end with a new list of the
+tests you added once they answer.

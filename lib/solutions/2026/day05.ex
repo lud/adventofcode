@@ -60,19 +60,26 @@ defmodule AdventOfCode.Solutions.Y26.Day05 do
     end
   end
 
-  def apply_button(v, n) when is_integer(n) do
+  def apply_button(v, op) do
+    case apply_button_raw(v, op) do
+      n when n > 9999 -> v
+      n -> n
+    end
+  end
+
+  defp apply_button_raw(v, n) when is_integer(n) do
     v * 10 + n
   end
 
-  def apply_button(v, {:*, n}) do
+  defp apply_button_raw(v, {:*, n}) do
     v * n
   end
 
-  def apply_button(v, {:/, n}) do
+  defp apply_button_raw(v, {:/, n}) do
     div(v, n)
   end
 
-  def apply_button(v, {:->, a, b} = x) do
+  defp apply_button_raw(v, {:->, a, b} = x) do
     v
     |> Integer.digits()
     |> Enum.map(fn
@@ -82,13 +89,13 @@ defmodule AdventOfCode.Solutions.Y26.Day05 do
     |> Integer.undigits()
   end
 
-  def apply_button(v, :oct) do
+  defp apply_button_raw(v, :oct) do
     v
     |> Integer.to_string(8)
     |> String.to_integer()
   end
 
-  def apply_button(v, :bksp) do
+  defp apply_button_raw(v, :bksp) do
     div(v, 10)
   end
 

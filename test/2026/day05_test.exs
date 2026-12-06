@@ -46,23 +46,25 @@ defmodule AdventOfCode.Solutions.Y26.Day05Test do
     assert 0 == Solution.apply_button(0, bksp)
   end
 
-  # @part_one_solution CHANGE_ME
-  #
-  # test "part one solution" do
-  #   assert {:ok, @part_one_solution} == AoC.run(2026, 5, :part_one)
-  # end
+  @part_one_solution 21665
+
+  test "part one solution" do
+    assert {:ok, @part_one_solution} == AoC.run(2026, 5, :part_one)
+  end
 
   # test "part two example" do
   #   input = ~S"""
-  #   This is an
-  #   example input.
-  #   replace with
-  #   an example from
-  #   the AoC website.
+  #   [9] [*9] [/2] [1->9] [oct] [bksp]
   #   """
-  #
-  #   assert CHANGE_ME == solve(input, :part_two)
+
+  #   assert 35_332_647 == solve(input, :part_two)
   # end
+
+  test "part two example - four digits limit" do
+    multiply = Solution.parse_button("*2")
+    assert 8192 == Solution.apply_button(4096, multiply)
+    assert 8192 == Solution.apply_button(8192, multiply)
+  end
 
   # @part_two_solution CHANGE_ME
   #
