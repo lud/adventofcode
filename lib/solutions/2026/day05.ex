@@ -34,21 +34,16 @@ defmodule AdventOfCode.Solutions.Y26.Day05 do
   end
 
   def part_one(buttons) do
-    all = next = MapSet.new([0])
+    init = MapSet.new([0])
 
-    news = apply_all(next, buttons)
-    next = MapSet.difference(news, all)
-    all = MapSet.union(all, news)
+    {all, _} =
+      Enum.reduce(1..3, {init, init}, fn _, {all, next} ->
+        news = apply_all(next, buttons)
+        next = MapSet.difference(news, all)
+        all = MapSet.union(all, news)
+        {all, next}
+      end)
 
-    news = apply_all(next, buttons)
-    next = MapSet.difference(news, all)
-    all = MapSet.union(all, news)
-
-    news = apply_all(next, buttons)
-    next = MapSet.difference(news, all)
-    all = MapSet.union(all, news)
-
-    all |> dbg()
     Enum.sum(all)
   end
 
