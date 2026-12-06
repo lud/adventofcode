@@ -1,6 +1,6 @@
 defmodule AdventOfCode.Solutions.Y19.Day17Test do
-  alias AoC.Input, warn: false
   alias AdventOfCode.Solutions.Y19.Day17, as: Solution, warn: false
+  alias AoC.Input, warn: false
   use ExUnit.Case, async: true
 
   test "alignment parameter" do

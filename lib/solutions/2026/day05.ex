@@ -6,18 +6,17 @@ defmodule AdventOfCode.Solutions.Y26.Day05 do
     |> Regex.scan(Input.read!(input), capture: :all_but_first)
     |> :lists.flatten()
     |> Enum.map(&parse_button/1)
-    |> dbg()
   end
 
   def parse_button(<<n>> = btn) when n in ?0..?9 do
     String.to_integer(btn)
   end
 
-  def parse_button(<<?*, n::binary>> = btn) do
+  def parse_button(<<?*, n::binary>>) do
     {:*, String.to_integer(n)}
   end
 
-  def parse_button(<<?/, n::binary>> = btn) do
+  def parse_button(<<?/, n::binary>>) do
     {:/, String.to_integer(n)}
   end
 
@@ -29,7 +28,7 @@ defmodule AdventOfCode.Solutions.Y26.Day05 do
     :bksp
   end
 
-  def parse_button(<<a, "->", b>> = btn) when a in ?0..?9 and b in ?0..?9 do
+  def parse_button(<<a, "->", b>>) when a in ?0..?9 and b in ?0..?9 do
     {:->, String.to_integer(<<a>>), String.to_integer(<<b>>)}
   end
 
@@ -50,19 +49,19 @@ defmodule AdventOfCode.Solutions.Y26.Day05 do
   def part_two(buttons) do
     init = MapSet.new([0])
 
-    Stream.cycle([nil])
-    |> Enum.reduce_while({init, init}, fn _, {all, next} ->
-      news = apply_all(next, buttons)
-      next = MapSet.difference(news, all)
-      all = MapSet.union(all, news)
+    all = part_two_rec(init, init, buttons)
+    Enum.sum(all)
+  end
 
-      case MapSet.size(next) do
-        0 -> {:halt, all}
-        _ -> {:cont, {all, next}}
-      end
-    end)
-    |> Enum.sum()
-    |> dbg()
+  defp part_two_rec(all, next, buttons) do
+    news = apply_all(next, buttons)
+    next = MapSet.difference(news, all)
+    all = MapSet.union(all, news)
+
+    case MapSet.size(next) do
+      0 -> all
+      _ -> part_two_rec(all, next, buttons)
+    end
   end
 
   defp apply_all(states, buttons) do
@@ -92,7 +91,7 @@ defmodule AdventOfCode.Solutions.Y26.Day05 do
     div(v, n)
   end
 
-  defp apply_button_raw(v, {:->, a, b} = x) do
+  defp apply_button_raw(v, {:->, a, b}) do
     v
     |> Integer.digits()
     |> Enum.map(fn
