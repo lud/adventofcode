@@ -44,6 +44,39 @@ defmodule AdventOfCode.Solutions.Y26.Day06 do
   end
 
   def part_two(problem) do
-    problem
+    part_two(
+      problem,
+      %{
+        1 => {47, 30},
+        2 => {29, 59},
+        3 => {56, 35}
+      },
+      2026
+    )
+  end
+
+  # What I plan to do:
+  #
+  # - group Ids by number of connections. IDs in corners will be in group with 2
+  #   connections.
+  # - use dijkstra to find the shortest path between these corners. If map is a
+  #   square we will have two shortest paths, if not, a single one. If two then
+  #   take the first randomly. The diagonal will be longer.
+  # - keep all nodes along that shortest path: they all are in the edge. We can
+  #   verify they should all have 3 connections (except both corners)
+  # - all those nodes will be "north".
+  # - then take all nodes connected to one of them, they are north-1, then
+  #   north-2, etc.
+  # - plus those nodes keep their distance from the origin, this is their "east"
+  #   value
+  # - once all the mesh is assigned north and east values, find if north adds
+  #   +X, -X, +Y or -Y and use the opposite X/Y for east and try +/-. This gives
+  #   the "projection".
+
+  def part_two(mesh, init_coords, target) do
+    mesh
+    |> Enum.map(fn {id, neighs} -> {id, length(neighs)} end)
+    |> dbg()
+    |> Enum.group_by(&elem(&1, 1), &elem(&1, 0))
   end
 end
