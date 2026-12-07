@@ -28,17 +28,62 @@ defmodule AdventOfCode.Solutions.Y26.Day07 do
     {String.to_integer(rawx), String.to_integer(rawy)}
   end
 
-  def part_one(problem) do
-    problem
+  def part_one(entrymap) do
+    entrymap
     |> ensure_computed("SHOVEL")
     |> Map.fetch!("SHOVEL")
     |> then(fn {:xy, _, {x, y}} -> "#{x},#{y}" end)
   end
 
+  def part_two(entrymap) do
+    # alias AdventOfCode.Grid
+    # entrymap = compute_all(entrymap)
+    # grid = Map.new(entrymap, fn {name, {:xy, _, xy}} -> {xy, name} end)
+    # Grid.print(grid, fn v -> "X" end)
+    entrymap
+    |> ensure_computed("X")
+    |> Map.fetch!("X")
+    |> then(fn {:xy, _, {x, y}} -> "#{x},#{y}" end)
+  end
+
+  defp compute_all(entrymap) do
+    Enum.find_value(entrymap, fn
+      {_, {:xy, _, _}} ->
+        false
+
+      {other, _} ->
+        other |> dbg()
+        other
+    end)
+    |> case do
+      # all moputed
+      nil ->
+        entrymap
+
+      not_computed ->
+        next_map =
+          try do
+            entrymap = ensure_computed(entrymap, not_computed)
+            Map.fetch!(entrymap, not_computed) |> dbg()
+            entrymap
+          catch
+            {:missing, _} ->
+              Map.delete(entrymap, not_computed)
+          end
+
+        compute_all(next_map)
+    end
+  end
+
   defp ensure_computed(entrymap, name) do
-    entry = {_, deps, _} = Map.fetch!(entrymap, name) |> dbg()
-    entrymap = Enum.reduce(deps, entrymap, &ensure_computed(&2, &1))
-    put_compute(name, entry, entrymap)
+    case Map.fetch(entrymap, name) do
+      {:ok, {_, deps, _} = entry} ->
+        entrymap = Enum.reduce(deps, entrymap, &ensure_computed(&2, &1))
+        put_compute(name, entry, entrymap)
+
+      :error ->
+        throw({:missing, name})
+    end
   end
 
   defp put_compute(name, entry, entrymap) do
@@ -71,8 +116,4 @@ defmodule AdventOfCode.Solutions.Y26.Day07 do
 
     offset({xa, ya}, {addx, addy})
   end
-
-  # def part_two(problem) do
-  #   problem
-  # end
 end
