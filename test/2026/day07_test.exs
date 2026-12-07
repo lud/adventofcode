@@ -1,6 +1,6 @@
 defmodule AdventOfCode.Solutions.Y26.Day07Test do
-  alias AoC.Input, warn: false
   alias AdventOfCode.Solutions.Y26.Day07, as: Solution, warn: false
+  alias AoC.Input, warn: false
   use ExUnit.Case, async: true
 
   defp solve(input, part) do

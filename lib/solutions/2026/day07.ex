@@ -23,11 +23,6 @@ defmodule AdventOfCode.Solutions.Y26.Day07 do
     end
   end
 
-  defp parse_coords(raw) do
-    [rawx, rawy] = String.split(raw, ",", parts: 2)
-    {String.to_integer(rawx), String.to_integer(rawy)}
-  end
-
   # def part_one(entries) do
   #   index = compute_index(entries, fn index -> Map.has_key?(index, "SHOVEL") end)
   #   {x, y} = Map.fetch!(index, "SHOVEL")
@@ -97,7 +92,6 @@ defmodule AdventOfCode.Solutions.Y26.Day07 do
       {^port, {:data, "sat\n"}} -> receive_result(port)
       {^port, {:data, "sat\n" <> result}} -> parse_result(result)
       {^port, {:data, result}} -> parse_result(result)
-      other -> other |> dbg()
     end
   end
 
@@ -106,11 +100,10 @@ defmodule AdventOfCode.Solutions.Y26.Day07 do
     |> String.replace(~r/(\(|\))/, "")
     |> String.split("\n", trim: true)
     |> Enum.map(fn kv ->
-      [_, v] = String.split(kv, " ", parts: 2, trim: true) |> dbg()
+      [_, v] = String.split(kv, " ", parts: 2, trim: true)
       {n, ".0"} = Integer.parse(v)
       n
     end)
     |> case(do: ([x, y] -> {x, y}))
-    |> dbg()
   end
 end
