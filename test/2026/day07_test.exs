@@ -39,11 +39,11 @@ defmodule AdventOfCode.Solutions.Y26.Day07Test do
     assert {10_185, 13_797} == Solution.halfway({9960, 13_817}, {10_410, 13_777})
   end
 
-  # @part_one_solution CHANGE_ME
-  #
-  # test "part one solution" do
-  #   assert {:ok, @part_one_solution} == AoC.run(2026, 7, :part_one)
-  # end
+  @part_one_solution "15286,14726"
+
+  test "part one solution" do
+    assert {:ok, @part_one_solution} == AoC.run(2026, 7, :part_one)
+  end
 
   # test "part two example" do
   #   input = ~S"""

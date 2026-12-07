@@ -4,7 +4,7 @@ defmodule AdventOfCode.Solutions.Y26.Day07 do
   def parse(input, _part) do
     input
     |> Input.stream!(trim: true)
-    |> Enum.map(&parse_line/1)
+    |> Map.new(&parse_line/1)
   end
 
   defp parse_line(line) do
@@ -17,9 +17,9 @@ defmodule AdventOfCode.Solutions.Y26.Day07 do
     regexes
     |> Enum.find_value(&Regex.run(&1, line, capture: :all_but_first))
     |> case do
-      [name, "is at", rawx, rawy] -> {:xy, name, [], {String.to_integer(rawx), String.to_integer(rawy)}}
-      [name, "is", rawx, rawy, dep] -> {:offset, name, [dep], {String.to_integer(rawx), String.to_integer(rawy)}}
-      [name, "is between", dep1, dep2] -> {:halfway, name, [dep1, dep2], nil}
+      [name, "is at", rawx, rawy] -> {name, {:xy, [], {String.to_integer(rawx), String.to_integer(rawy)}}}
+      [name, "is", rawx, rawy, dep] -> {name, {:offset, [dep], {String.to_integer(rawx), String.to_integer(rawy)}}}
+      [name, "is between", dep1, dep2] -> {name, {:halfway, [dep1, dep2], nil}}
     end
   end
 
@@ -30,84 +30,34 @@ defmodule AdventOfCode.Solutions.Y26.Day07 do
 
   def part_one(problem) do
     problem
-    |> discard_orphans()
-    |> order_by_deps()
-    |> compute_all()
+    |> ensure_computed("SHOVEL")
     |> Map.fetch!("SHOVEL")
-    |> then(fn {x, y} -> "#{x},#{y}" end)
+    |> then(fn {:xy, _, {x, y}} -> "#{x},#{y}" end)
   end
 
-  defp discard_orphans(entries) do
-    existing = Map.new(entries, fn {_, name, _, _} -> {name, true} end) |> dbg()
-
-    {keep, discard} =
-      Enum.split_with(entries, fn {_, _, deps, _} ->
-        Enum.all?(deps, &Map.has_key?(existing, &1))
-      end)
-
-    discard |> dbg()
-    keep
+  defp ensure_computed(entrymap, name) do
+    entry = {_, deps, _} = Map.fetch!(entrymap, name) |> dbg()
+    entrymap = Enum.reduce(deps, entrymap, &ensure_computed(&2, &1))
+    put_compute(name, entry, entrymap)
   end
 
-  # This function does not actually compute anything. The computed variable
-  # simulate what would be computed from previous batches.
-  defp order_by_deps(entries) do
-    order_by_deps(entries, _postponed = [], _to_compute = [], _computed = %{})
-  end
+  defp put_compute(name, entry, entrymap) do
+    case entry do
+      {:xy, [], xy} ->
+        entrymap
 
-  defp order_by_deps(entries, postponed, to_compute, computed)
-
-  defp order_by_deps([{:xy, name, _, _} = h | t], postponed, to_compute, computed) do
-    order_by_deps(t, postponed, [h | to_compute], Map.put(computed, name, true))
-  end
-
-  defp order_by_deps([{_, name, deps, _} = h | t], postponed, to_compute, computed) do
-    computable? =
-      case deps do
-        [d] -> Map.has_key?(computed, d)
-        [d1, d2] -> Map.has_key?(computed, d1) and Map.has_key?(computed, d2)
-      end
-
-    if computable? do
-      order_by_deps(t, postponed, [h | to_compute], Map.put(computed, name, true))
-    else
-      order_by_deps(t, [h | postponed], to_compute, computed)
-    end
-  end
-
-  defp order_by_deps([], [_ | _] = postponed, to_compute, computed) do
-    IO.puts("postponed: #{length(postponed)}")
-    order_by_deps(postponed, [], to_compute, computed)
-  end
-
-  defp order_by_deps([], [], to_compute, computed) do
-    :lists.reverse(to_compute)
-  end
-
-  # entries are sorted
-  defp compute_all(entries, index \\ %{})
-
-  defp compute_all([h | t], index) do
-    case h do
-      {:xy, name, [], xy} ->
-        compute_all(t, Map.put(index, name, xy))
-
-      {:offset, name, [dep], addxy} ->
-        origin = Map.fetch!(index, dep)
+      {:offset, [dep], addxy} ->
+        {:xy, [], origin} = Map.fetch!(entrymap, dep)
         xy = offset(origin, addxy)
 
-        compute_all(t, Map.put(index, name, xy))
+        Map.put(entrymap, name, {:xy, [], xy})
 
-      {:halfway, name, [dep1, dep2], nil} ->
-        origin1 = Map.fetch!(index, dep1)
-        origin2 = Map.fetch!(index, dep2)
+      {:halfway, [dep1, dep2], nil} ->
+        {:xy, [], origin1} = Map.fetch!(entrymap, dep1)
+        {:xy, [], origin2} = Map.fetch!(entrymap, dep2)
         xy = halfway(origin1, origin2)
-        compute_all(t, Map.put(index, name, xy))
+        Map.put(entrymap, name, {:xy, [], xy})
     end
-  end
-
-  defp compute_all([], index) do
-    index
   end
 
   def offset({x, y}, {addx, addy}), do: {x + addx, y + addy}
