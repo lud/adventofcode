@@ -206,6 +206,10 @@ defmodule AdventOfCode.Grid do
   def rotate_counter_clockwise(:w), do: :s
   def rotate_counter_clockwise(:s), do: :e
   def rotate_counter_clockwise(:e), do: :n
+  def opposite(:n), do: :s
+  def opposite(:w), do: :e
+  def opposite(:s), do: :n
+  def opposite(:e), do: :w
 
   def which_direction({x1, y}, {x2, y}) when x2 == x1 - 1, do: :w
   def which_direction({x1, y}, {x2, y}) when x2 == x1 + 1, do: :e
