@@ -16,6 +16,8 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
 
     grid = fill_grid(grid)
 
+Grid.print(grid)
+
     Enum.reduce(grid, 0, fn
       {xy, "."}, acc -> acc
       {xy, "#"}, acc -> acc

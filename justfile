@@ -19,7 +19,7 @@ _gentest part *args:
   tests=test/$year/day${day}_test.exs
   claude "Year $year, day $day, part {{part}}. Puzzle description: $puzzle. Solution file: lib/solutions/$year/day$day.ex. Test file: $tests." \
     --append-system-prompt-file prompts/gentest.md \
-    --tools "Read,Edit" \
+    --tools "Read,Edit,Bash" \
     --permission-mode acceptEdits
   if [ -f "$tests" ]; then mix format "$tests"; fi
 
