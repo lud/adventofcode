@@ -17,19 +17,22 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
     grid = fill_grid(grid)
 
     Grid.print(grid)
-
-    Enum.reduce(grid, 0, fn
-      {xy, "."}, acc -> acc
-      {xy, "#"}, acc -> acc
-      {xy, v}, acc -> acc + printer_time(v, xy)
-    end)
+    compute_price(grid)
   end
 
   def part_two(grid) do
     grid = fill_grid(grid)
     Grid.print(grid)
-
     grid = complete_grid(grid)
+    compute_price(grid)
+  end
+
+  defp compute_price(grid) do
+    Enum.reduce(grid, 0, fn
+      {xy, "."}, acc -> acc
+      {xy, "#"}, acc -> acc
+      {xy, v}, acc -> acc + printer_time(v, xy)
+    end)
   end
 
   defp fill_grid(grid) do
@@ -63,7 +66,7 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
     init_pos = {0, 0}
     from_dir = :__start__
 
-    complete_grid("F", init_pos, from_dir, _backtracks = [], grid, 100)
+    complete_grid("F", init_pos, from_dir, _backtracks = [], grid, 10000)
   end
 
   defp complete_grid(tile, pos, from_dir, backs, _, 0) do
@@ -79,13 +82,12 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
     "F" = tile
     :s = from_dir
     Grid.print(grid)
-    if valid_grid?(grid) do
 
+    if valid_grid?(grid) do
       grid
     else
-
       backtrack(backs, max_iter)
-  end
+    end
   end
 
   defp complete_grid(tile, pos, from_dir, backs, grid, max_iter) when tile != "." do
@@ -151,6 +153,9 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
           Map.put(grid, pos, tile),
           max_iter - 1
         )
+
+      {[], _pos, _grid} ->
+        backtrack(backs, max_iter)
     end
   end
 
@@ -216,6 +221,13 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
   defp connection("L", dir), do: if(dir == :n or dir == :e, do: true, else: :blocked)
   defp connection("J", dir), do: if(dir == :n or dir == :w, do: true, else: :blocked)
 
+  defp connections("F"), do: [:s, :e]
+  defp connections("7"), do: [:s, :w]
+  defp connections("-"), do: [:e, :w]
+  defp connections("|"), do: [:n, :s]
+  defp connections("L"), do: [:n, :e]
+  defp connections("J"), do: [:n, :w]
+
   def position_factor({x, y}) do
     1 + 1000 * x + y
   end
@@ -234,10 +246,16 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
     base * position_factor(xy)
   end
 
-
   defp valid_grid?(grid) do
-    Enum.all?(grid, fn {xy, tile} ->
-
+    Enum.all?(grid, fn
+      {_xy, "."} -> false
+      {_xy, "#"} -> true
+      {xy, tile} -> Enum.all?(connections(tile), &connected?(grid, xy, &1))
     end)
+  end
+
+  defp connected?(grid, xy, dir) do
+    neighbor = Map.get(grid, Grid.translate(xy, dir))
+    connection(neighbor, Grid.opposite(dir)) == true
   end
 end
