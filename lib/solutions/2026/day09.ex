@@ -115,12 +115,16 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
             raise "no tracks"
 
           [{tile, next_tile, next_pos, next_from_dir} | tracks] ->
+            next_grid = Map.put(grid, pos, tile)
+            # not working
+            # next_grid = fill_grid(Map.put(grid, pos, tile))
+
             complete_grid(
               next_tile,
               next_pos,
               next_from_dir,
               [{tracks, pos, grid} | backs],
-              Map.put(grid, pos, tile)
+              next_grid
             )
         end
 
