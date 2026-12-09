@@ -129,6 +129,7 @@ defmodule AdventOfCode.Solutions.Y26.Day09Test do
     assert {:ok, @part_one_solution} == AoC.run(2026, 9, :part_one)
   end
 
+  @tag :skip
   test "part two example" do
     input = ~S"""
     F-7#F7

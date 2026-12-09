@@ -13,16 +13,17 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
 
   def part_one(grid) do
     grid
-
-    grid = fill_grid(grid)
-
-    compute_price(grid)
+    |> fill_grid()
+    |> compute_price()
   end
 
   def part_two(grid) do
     grid = fill_grid(grid)
-    grid = complete_grid(grid)
-    compute_price(grid)
+    dot_xys = Enum.sort(dot_xys(grid))
+    complete_grid(dot_xys, grid)
+
+    # grid = complete_grid(grid)
+    # compute_price(grid)
   end
 
   defp compute_price(grid) do
@@ -34,132 +35,42 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
   end
 
   defp fill_grid(grid) do
-    {grid, updated?} =
-      Enum.reduce(grid, {grid, _updated? = false}, fn
-        {xy, "."}, {grid, up?} ->
-          case deduce_tile(grid, xy) do
-            :impossible -> raise "impossible"
-            "." -> {grid, up?}
-            v -> {Map.put(grid, xy, v), _updated? = true}
-          end
+    dot_xys = dot_xys(grid)
 
-        _, acc ->
-          acc
+    fill_grid(dot_xys, grid)
+  end
+
+  IO.warn("@todo remove assertion")
+
+  defp fill_grid(xys, grid) do
+    {neighs, grid} =
+      Enum.flat_map_reduce(xys, grid, fn xy, grid ->
+        "." = Map.fetch!(grid, xy)
+
+        case deduce_tile(grid, xy) do
+          :impossible -> raise "impossible"
+          "." -> {[], grid}
+          v -> {Grid.cardinal4(xy), Map.put(grid, xy, v)}
+        end
       end)
 
-    if updated? do
-      fill_grid(grid)
-    else
-      grid
+    neighs = neighs |> Enum.uniq() |> Enum.filter(&(Map.get(grid, &1) == "."))
+
+    case neighs do
+      [] -> grid
+      [_ | _] -> fill_grid(Enum.uniq(neighs), grid)
     end
   end
 
-  # - start at {0,0}, go East, whenever the tile is unknown create a new
-  #   backtrack state and chose
-  defp complete_grid(grid) do
-    "F" = Map.fetch!(grid, {0, 0})
-    # we want to go east so we fake coming on 0,0 from the south. from_dir means
-    # the direction we are coming from from the point of view of the current
-    # tile
-    init_pos = {0, 0}
-    from_dir = :__start__
-
-    complete_grid("F", init_pos, from_dir, _backtracks = [], grid)
-  end
-
-  defp complete_grid("#", _pos, _from_dir, _backs, _grid) do
-    raise "block"
-  end
-
-  defp complete_grid(tile, {0, 0}, from_dir, backs, grid) when from_dir != :__start__ do
-    "F" = tile
-    :s = from_dir
-
-    if valid_grid?(grid) do
-      grid
-    else
-      backtrack(backs)
-    end
-  end
-
-  defp complete_grid(tile, pos, from_dir, backs, grid) when tile != "." do
-    dir = next_path(tile, from_dir)
-    next_pos = Grid.translate(pos, dir)
-    next_tile = Map.fetch!(grid, next_pos)
-    complete_grid(next_tile, next_pos, Grid.opposite(dir), backs, grid)
-  end
-
-  defp complete_grid(".", pos, from_dir, backs, grid) do
-    # if the current position can be deduced because we filled neighbor tiles
-    # already it's not a backtracking step
-    case deduce_tile(grid, pos) do
-      :impossible ->
-        backtrack(backs)
-
-      "." ->
-        from_dir
-        |> possible_tiles()
-        |> Enum.flat_map(fn {next_dir, tile} ->
-          next_pos = Grid.translate(pos, next_dir)
-          next_tile = Map.get(grid, next_pos)
-          next_from_dir = Grid.opposite(next_dir)
-
-          case connection(next_tile, next_from_dir) do
-            :unknown -> [{tile, next_tile, next_pos, next_from_dir}]
-            true -> [{tile, next_tile, next_pos, next_from_dir}]
-            :blocked -> []
-          end
-        end)
-        |> case do
-          [] ->
-            raise "no tracks"
-
-          [{tile, next_tile, next_pos, next_from_dir} | tracks] ->
-            next_grid = Map.put(grid, pos, tile)
-            # not working
-            # next_grid = fill_grid(Map.put(grid, pos, tile))
-
-            complete_grid(
-              next_tile,
-              next_pos,
-              next_from_dir,
-              [{tracks, pos, grid} | backs],
-              next_grid
-            )
-        end
-
-      tile ->
-        # just repeat the current step with the deduced tile
-        complete_grid(tile, pos, from_dir, backs, Map.put(grid, pos, tile))
-    end
-  end
-
-  defp backtrack([node_split | backs] = all) do
-    print_backtrack(all)
-
-    case node_split do
-      {[{tile, next_tile, next_pos, next_from_dir} | tracks], pos, grid} ->
-        # IO.puts("backtracking #{length(tracks) + 1} / #{length(backs) + 1}")
-
-        complete_grid(
-          next_tile,
-          next_pos,
-          next_from_dir,
-          [{tracks, pos, grid} | backs],
-          Map.put(grid, pos, tile)
-        )
-
-      {[], _pos, _grid} ->
-        backtrack(backs)
-    end
-  end
-
-  defp print_backtrack(backs) do
-    Enum.flat_map(backs, fn {tracks, _, _} ->
-      Enum.map(tracks, fn {tile, next_tile, next_pos, next_from_dir} -> tile end)
+  defp dot_xys(grid) do
+    Enum.flat_map(grid, fn
+      {xy, "."} -> [xy]
+      _ -> []
     end)
-    |> :lists.reverse()
-    |> IO.puts()
+  end
+
+  defp complete_grid([xy | dots], grid) do
+    possible_tiles = possible_tiles(grid, xy)
   end
 
   defp next_path("-", :e), do: :w
@@ -188,6 +99,10 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
     east = Map.get(grid, Grid.translate(xy, :e)) |> connection(:w)
 
     case {north, south, west, east} do
+      {_, true, true, true} -> :impossible
+      {true, _, true, true} -> :impossible
+      {true, true, _, true} -> :impossible
+      {true, true, true, _} -> :impossible
       {true, true, _, _} -> "|"
       {_, _, true, true} -> "-"
       {_, true, _, true} -> "F"
@@ -206,6 +121,10 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
       {_, :blocked, _, :blocked} -> "J"
       _ -> "."
     end
+  end
+
+  def possible_tiles(grid, xy) do
+    raise "todo return tiles that could fit in the current slot"
   end
 
   # connection can be a boolean or a :blocked or :unknown
