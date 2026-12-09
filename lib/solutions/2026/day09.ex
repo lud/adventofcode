@@ -16,13 +16,11 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
 
     grid = fill_grid(grid)
 
-    Grid.print(grid)
     compute_price(grid)
   end
 
   def part_two(grid) do
     grid = fill_grid(grid)
-    Grid.print(grid)
     grid = complete_grid(grid)
     compute_price(grid)
   end
@@ -66,11 +64,10 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
     init_pos = {0, 0}
     from_dir = :__start__
 
-    complete_grid("F", init_pos, from_dir, _backtracks = [], grid, 10000)
+    complete_grid("F", init_pos, from_dir, _backtracks = [], grid, 10_000_000)
   end
 
   defp complete_grid(tile, pos, from_dir, backs, _, 0) do
-    binding() |> IO.inspect(limit: :infinity, label: "binding()")
     raise "max iter"
   end
 
@@ -81,7 +78,6 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
   defp complete_grid(tile, {0, 0}, from_dir, backs, grid, max_iter) when from_dir != :__start__ do
     "F" = tile
     :s = from_dir
-    Grid.print(grid)
 
     if valid_grid?(grid) do
       grid
@@ -91,7 +87,6 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
   end
 
   defp complete_grid(tile, pos, from_dir, backs, grid, max_iter) when tile != "." do
-    IO.puts("#{inspect(pos)}  #{tile} from #{from_dir}")
     dir = next_path(tile, from_dir)
     next_pos = Grid.translate(pos, dir)
     next_tile = Map.fetch!(grid, next_pos)
@@ -99,7 +94,6 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
   end
 
   defp complete_grid(".", pos, from_dir, backs, grid, max_iter) do
-    Grid.print(grid)
     # if the current position can be deduced because we filled neighbor tiles
     # already it's not a backtracking step
     case deduce_tile(grid, pos) do
@@ -136,7 +130,6 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
         end
 
       tile ->
-        IO.puts("deduced #{tile} at #{inspect(pos)}")
         # just repeat the current step with the deduced tile
         complete_grid(tile, pos, from_dir, backs, Map.put(grid, pos, tile), max_iter)
     end
@@ -179,35 +172,30 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
   defp possible_tiles(:e), do: [w: "-", s: "F", n: "L"]
 
   def deduce_tile(grid, xy) do
-    xy |> IO.inspect(limit: :infinity, label: "deducing")
     north = Map.get(grid, Grid.translate(xy, :n)) |> connection(:s)
     south = Map.get(grid, Grid.translate(xy, :s)) |> connection(:n)
     west = Map.get(grid, Grid.translate(xy, :w)) |> connection(:e)
     east = Map.get(grid, Grid.translate(xy, :e)) |> connection(:w)
-    {north, south, west, east} |> dbg()
 
-    deduced =
-      case {north, south, west, east} do
-        {true, true, _, _} -> "|"
-        {_, _, true, true} -> "-"
-        {_, true, _, true} -> "F"
-        {_, true, true, _} -> "7"
-        {true, _, _, true} -> "L"
-        {true, _, true, _} -> "J"
-        {_, :blocked, :blocked, :blocked} -> :impossible
-        {:blocked, _, :blocked, :blocked} -> :impossible
-        {:blocked, :blocked, _, :blocked} -> :impossible
-        {:blocked, :blocked, :blocked, _} -> :impossible
-        {_, _, :blocked, :blocked} -> "|"
-        {:blocked, :blocked, _, _} -> "-"
-        {:blocked, _, :blocked, _} -> "F"
-        {:blocked, _, _, :blocked} -> "7"
-        {_, :blocked, :blocked, _} -> "L"
-        {_, :blocked, _, :blocked} -> "J"
-        _ -> "."
-      end
-
-    deduced |> dbg()
+    case {north, south, west, east} do
+      {true, true, _, _} -> "|"
+      {_, _, true, true} -> "-"
+      {_, true, _, true} -> "F"
+      {_, true, true, _} -> "7"
+      {true, _, _, true} -> "L"
+      {true, _, true, _} -> "J"
+      {_, :blocked, :blocked, :blocked} -> :impossible
+      {:blocked, _, :blocked, :blocked} -> :impossible
+      {:blocked, :blocked, _, :blocked} -> :impossible
+      {:blocked, :blocked, :blocked, _} -> :impossible
+      {_, _, :blocked, :blocked} -> "|"
+      {:blocked, :blocked, _, _} -> "-"
+      {:blocked, _, :blocked, _} -> "F"
+      {:blocked, _, _, :blocked} -> "7"
+      {_, :blocked, :blocked, _} -> "L"
+      {_, :blocked, _, :blocked} -> "J"
+      _ -> "."
+    end
   end
 
   # connection can be a boolean or a :blocked or :unknown
