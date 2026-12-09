@@ -1,6 +1,7 @@
 play:
   mix aoc.create | rg '\.ex' | rg -v Compiling | xargs code
   mix aoc.fetch_puzzle
+  code "$(mix aoc.url | rg https | sed -E 's#.*/([0-9]+)/day/([0-9]+)$#\1 \2#' | xargs printf 'priv/input/%s/day-%02d.inp')"
   mix format
   nohup firefox $(mix aoc.url | rg "https") >/dev/null 2>&1 &
   echo 'Good Luck :)'

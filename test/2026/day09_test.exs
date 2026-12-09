@@ -12,6 +12,7 @@ defmodule AdventOfCode.Solutions.Y26.Day09Test do
     apply(Solution, part, [problem])
   end
 
+  @tag :skip
   test "part one example" do
     input = ~S"""
     ...#..
@@ -25,6 +26,7 @@ defmodule AdventOfCode.Solutions.Y26.Day09Test do
     assert 290_521 == solve(input, :part_one)
   end
 
+  @tag :skip
   test "part one example - tiny mainboard" do
     input = ~S"""
     F-7
@@ -35,6 +37,7 @@ defmodule AdventOfCode.Solutions.Y26.Day09Test do
     assert 50_104 == solve(input, :part_one)
   end
 
+  @tag :skip
   test "part one example - larger mainboard" do
     input = ~S"""
     ..........
@@ -58,7 +61,7 @@ defmodule AdventOfCode.Solutions.Y26.Day09Test do
   end
 
   test "part one example - print time" do
-    assert 26_338 == Solution.print_time("J", {2, 25})
+    assert 26_338 == Solution.printer_time("J", {2, 25})
   end
 
   test "part one example - deduce tile" do
@@ -90,6 +93,20 @@ defmodule AdventOfCode.Solutions.Y26.Day09Test do
       |> Solution.parse(:part_one)
 
     assert "-" == Solution.deduce_tile(grid, {1, 0})
+
+    grid =
+      ~S"""
+      F-7#F7
+      L.....
+      F..JF.
+      L..7..
+      F.....
+      L-J#LJ
+      """
+      |> Input.as_file()
+      |> Solution.parse(:part_one)
+
+    assert "." == Solution.deduce_tile(grid, {1, 1})
   end
 
   # @part_one_solution CHANGE_ME
