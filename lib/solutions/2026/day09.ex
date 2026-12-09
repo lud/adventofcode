@@ -29,7 +29,7 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
         xy |> Grid.cardinal4() |> Enum.count(&(Map.get(grid, &1) == "."))
       end)
 
-    complete_grid(dot_xys, grid, [])
+    complete_grid(dot_xys, grid, clusters, [])
 
     raise "not found"
   catch
@@ -81,12 +81,14 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
     end)
   end
 
-  defp complete_grid([xy | dots], grid, tried) do
+  defp complete_grid([xy | dots], grid, clusters, tried) do
     IO.puts(:lists.reverse(tried))
-    possible_tiles = possible_tiles(grid, xy)
+    possible_tiles = possible_tiles(grid, xy) |> dbg()
 
-    Enum.each(possible_tiles, fn tile ->
+    Enum.each(possible_tiles, fn {tile, neigh1, neigh2} ->
       grid = Map.put(grid, xy, tile)
+
+      # case update_clusters(clusters,)
 
       neighs = xy |> Grid.cardinal4() |> Enum.filter(&(Map.get(grid, &1) == "."))
 
@@ -96,12 +98,12 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
 
         grid ->
           sub_dots = dot_xys(grid)
-          complete_grid(sub_dots, grid, [tile | tried])
+          complete_grid(sub_dots, grid, clusters, [tile | tried])
       end
     end)
   end
 
-  defp complete_grid([], grid, _) do
+  defp complete_grid([], grid, _, _) do
     if valid_grid?(grid) do
       throw({:found, grid})
     else
@@ -161,27 +163,31 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
   end
 
   def possible_tiles(grid, xy) do
-    north = Map.get(grid, Grid.translate(xy, :n)) |> connection(:s)
-    south = Map.get(grid, Grid.translate(xy, :s)) |> connection(:n)
-    west = Map.get(grid, Grid.translate(xy, :w)) |> connection(:e)
-    east = Map.get(grid, Grid.translate(xy, :e)) |> connection(:w)
+    north_xy = Grid.translate(xy, :n)
+    south_xy = Grid.translate(xy, :s)
+    west_xy = Grid.translate(xy, :w)
+    east_xy = Grid.translate(xy, :e)
+    north = Map.get(grid, north_xy) |> connection(:s)
+    south = Map.get(grid, south_xy) |> connection(:n)
+    west = Map.get(grid, west_xy) |> connection(:e)
+    east = Map.get(grid, east_xy) |> connection(:w)
 
     possible =
       []
-      |> add_possible("|", north, south, west, east)
-      |> add_possible("-", west, east, north, south)
-      |> add_possible("F", south, east, north, west)
-      |> add_possible("7", south, west, north, east)
-      |> add_possible("L", north, east, south, west)
-      |> add_possible("J", north, west, south, east)
+      |> add_possible("|", north_xy, south_xy, north, south, west, east)
+      |> add_possible("-", west_xy, east_xy, west, east, north, south)
+      |> add_possible("F", south_xy, east_xy, south, east, north, west)
+      |> add_possible("7", south_xy, west_xy, south, west, north, east)
+      |> add_possible("L", north_xy, east_xy, north, east, south, west)
+      |> add_possible("J", north_xy, west_xy, north, west, south, east)
   end
 
-  defp add_possible(list, tile, conn1, conn2, noconn1, noconn2)
+  defp add_possible(list, tile, neigh1, neigh2, conn1, conn2, noconn1, noconn2)
        when conn1 != :blocked and conn2 != :blocked and noconn1 != true and noconn2 != true do
-    [tile | list]
+    [{tile, neigh1, neigh2} | list]
   end
 
-  defp add_possible(list, _, _, _, _, _) do
+  defp add_possible(list, _, _, _, _, _, _, _) do
     list
   end
 
@@ -223,38 +229,34 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
 
   # -- Clusters ---------------------------------------------------------------
 
+  # cluster is a map of %{left_end => right_end, right_end => left_end} for each
+  # continuous path. Clusters of a single tile are a single `tile => :single`
+  # entry.
+
   defp build_clusters(grid) do
-    known_grid =
-      grid
-      |> Enum.flat_map(fn {xy, v} ->
-        if v == "." or v == "#", do: [], else: [{xy, v}]
-      end)
-      |> Map.new()
-      |> Grid.print()
-      |> dbg()
+    Enum.reduce(grid, {_clusters = %{}, _seen = %{}}, fn
+      {xy, v}, acc when v in [".", "#"] ->
+        acc
 
-    build_clusters(grid, known_grid, _clusters = %{})
-  end
+      {xy, v}, {_, seen} = acc when is_map_key(seen, xy) ->
+        acc
 
-  defp build_clusters(grid, known_grid, clusters) when map_size(known_grid) > 0 do
-    [{xy, v}] = Enum.take(known_grid, 1)
-    [left_dir, right_dir] = connections(v)
-    [left | _] = used_left = walk_end(grid, xy, v, left_dir, [])
-    [right | _] = used_right = walk_end(grid, xy, v, right_dir, [])
+      {xy, v}, {clusters, seen} ->
+        [left_dir, right_dir] = connections(v)
+        [left | _] = used_left = walk_end(grid, xy, v, left_dir, [])
+        [right | _] = used_right = walk_end(grid, xy, v, right_dir, [])
 
-    clusters =
-      case {left, right} do
-        {same, same} -> Map.put(clusters, same, :single)
-        _ -> Map.merge(clusters, %{left => right, right => left})
-      end
+        clusters =
+          case {left, right} do
+            {same, same} -> Map.put(clusters, same, :single)
+            _ -> Map.merge(clusters, %{left => right, right => left})
+          end
 
-    known_grid = known_grid |> Map.drop(used_left) |> Map.drop(used_right)
+        seen = Enum.reduce(used_left, seen, &Map.put(&2, &1, true))
+        seen = Enum.reduce(used_right, seen, &Map.put(&2, &1, true))
 
-    build_clusters(grid, known_grid, clusters)
-  end
-
-  defp build_clusters(_, _, clusters) do
-    clusters
+        {clusters, seen}
+    end)
   end
 
   defp walk_end(grid, xy, tile, out_dir, acc) do
