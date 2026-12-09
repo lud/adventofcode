@@ -19,11 +19,21 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
 
   def part_two(grid) do
     grid = fill_grid(grid)
-    dot_xys = Enum.sort(dot_xys(grid))
-    complete_grid(dot_xys, grid)
+    # start with dots that have the most already set neighbors (sorted asc by
+    # number of neighbor dots)
 
-    # grid = complete_grid(grid)
-    # compute_price(grid)
+    clusters = build_clusters(grid)
+
+    dot_xys =
+      Enum.sort_by(dot_xys(grid), fn xy ->
+        xy |> Grid.cardinal4() |> Enum.count(&(Map.get(grid, &1) == "."))
+      end)
+
+    complete_grid(dot_xys, grid, [])
+
+    raise "not found"
+  catch
+    {:found, grid} -> compute_price(grid)
   end
 
   defp compute_price(grid) do
@@ -37,18 +47,18 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
   defp fill_grid(grid) do
     dot_xys = dot_xys(grid)
 
-    fill_grid(dot_xys, grid)
+    fill_grid(grid, dot_xys)
   end
 
   IO.warn("@todo remove assertion")
 
-  defp fill_grid(xys, grid) do
+  defp fill_grid(grid, xys) do
     {neighs, grid} =
       Enum.flat_map_reduce(xys, grid, fn xy, grid ->
         "." = Map.fetch!(grid, xy)
 
         case deduce_tile(grid, xy) do
-          :impossible -> raise "impossible"
+          :impossible -> throw(:impossible)
           "." -> {[], grid}
           v -> {Grid.cardinal4(xy), Map.put(grid, xy, v)}
         end
@@ -58,8 +68,10 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
 
     case neighs do
       [] -> grid
-      [_ | _] -> fill_grid(Enum.uniq(neighs), grid)
+      [_ | _] -> fill_grid(grid, Enum.uniq(neighs))
     end
+  catch
+    :impossible -> :impossible
   end
 
   defp dot_xys(grid) do
@@ -69,23 +81,48 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
     end)
   end
 
-  defp complete_grid([xy | dots], grid) do
+  defp complete_grid([xy | dots], grid, tried) do
+    IO.puts(:lists.reverse(tried))
     possible_tiles = possible_tiles(grid, xy)
+
+    Enum.each(possible_tiles, fn tile ->
+      grid = Map.put(grid, xy, tile)
+
+      neighs = xy |> Grid.cardinal4() |> Enum.filter(&(Map.get(grid, &1) == "."))
+
+      case fill_grid(grid, neighs) do
+        :impossible ->
+          :ok
+
+        grid ->
+          sub_dots = dot_xys(grid)
+          complete_grid(sub_dots, grid, [tile | tried])
+      end
+    end)
   end
 
-  defp next_path("-", :e), do: :w
-  defp next_path("-", :w), do: :e
-  defp next_path("|", :n), do: :s
-  defp next_path("|", :s), do: :n
-  defp next_path("7", :s), do: :w
-  defp next_path("7", :w), do: :s
-  defp next_path("F", :e), do: :s
-  defp next_path("F", :s), do: :e
-  defp next_path("J", :n), do: :w
-  defp next_path("J", :w), do: :n
-  defp next_path("L", :e), do: :n
-  defp next_path("L", :n), do: :e
-  defp next_path("F", :__start__), do: :e
+  defp complete_grid([], grid, _) do
+    if valid_grid?(grid) do
+      throw({:found, grid})
+    else
+      # unchecked from enum each
+      :ok
+    end
+  end
+
+  defp out_dir("-", :e), do: :w
+  defp out_dir("-", :w), do: :e
+  defp out_dir("|", :n), do: :s
+  defp out_dir("|", :s), do: :n
+  defp out_dir("7", :s), do: :w
+  defp out_dir("7", :w), do: :s
+  defp out_dir("F", :e), do: :s
+  defp out_dir("F", :s), do: :e
+  defp out_dir("J", :n), do: :w
+  defp out_dir("J", :w), do: :n
+  defp out_dir("L", :e), do: :n
+  defp out_dir("L", :n), do: :e
+  defp out_dir("F", :__start__), do: :e
 
   defp possible_tiles(:n), do: [s: "|", e: "L", w: "J"]
   defp possible_tiles(:s), do: [n: "|", e: "F", w: "7"]
@@ -124,7 +161,28 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
   end
 
   def possible_tiles(grid, xy) do
-    raise "todo return tiles that could fit in the current slot"
+    north = Map.get(grid, Grid.translate(xy, :n)) |> connection(:s)
+    south = Map.get(grid, Grid.translate(xy, :s)) |> connection(:n)
+    west = Map.get(grid, Grid.translate(xy, :w)) |> connection(:e)
+    east = Map.get(grid, Grid.translate(xy, :e)) |> connection(:w)
+
+    possible =
+      []
+      |> add_possible("|", north, south, west, east)
+      |> add_possible("-", west, east, north, south)
+      |> add_possible("F", south, east, north, west)
+      |> add_possible("7", south, west, north, east)
+      |> add_possible("L", north, east, south, west)
+      |> add_possible("J", north, west, south, east)
+  end
+
+  defp add_possible(list, tile, conn1, conn2, noconn1, noconn2)
+       when conn1 != :blocked and conn2 != :blocked and noconn1 != true and noconn2 != true do
+    [tile | list]
+  end
+
+  defp add_possible(list, _, _, _, _, _) do
+    list
   end
 
   # connection can be a boolean or a :blocked or :unknown
@@ -163,16 +221,83 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
     base * position_factor(xy)
   end
 
+  # -- Clusters ---------------------------------------------------------------
+
+  defp build_clusters(grid) do
+    known_grid =
+      grid
+      |> Enum.flat_map(fn {xy, v} ->
+        if v == "." or v == "#", do: [], else: [{xy, v}]
+      end)
+      |> Map.new()
+      |> Grid.print()
+      |> dbg()
+
+    build_clusters(grid, known_grid, _clusters = %{})
+  end
+
+  defp build_clusters(grid, known_grid, clusters) when map_size(known_grid) > 0 do
+    [{xy, v}] = Enum.take(known_grid, 1)
+    [left_dir, right_dir] = connections(v)
+    [left | _] = used_left = walk_end(grid, xy, v, left_dir, [])
+    [right | _] = used_right = walk_end(grid, xy, v, right_dir, [])
+
+    clusters =
+      case {left, right} do
+        {same, same} -> Map.put(clusters, same, :single)
+        _ -> Map.merge(clusters, %{left => right, right => left})
+      end
+
+    known_grid = known_grid |> Map.drop(used_left) |> Map.drop(used_right)
+
+    build_clusters(grid, known_grid, clusters)
+  end
+
+  defp build_clusters(_, _, clusters) do
+    clusters
+  end
+
+  defp walk_end(grid, xy, tile, out_dir, acc) do
+    if tile == ".", do: raise("bug")
+    next_xy = Grid.translate(xy, out_dir)
+
+    case Map.fetch!(grid, next_xy) do
+      "." -> [xy | acc]
+      next_tile -> walk_end(grid, next_xy, next_tile, out_dir(next_tile, Grid.opposite(out_dir)), [xy | acc])
+    end
+  end
+
+  # ----------
+
   defp valid_grid?(grid) do
     Enum.all?(grid, fn
       {_xy, "."} -> false
       {_xy, "#"} -> true
       {xy, tile} -> Enum.all?(connections(tile), &connected?(grid, xy, &1))
-    end)
+    end) and single_loop?(grid)
   end
 
   defp connected?(grid, xy, dir) do
     neighbor = Map.get(grid, Grid.translate(xy, dir))
     connection(neighbor, Grid.opposite(dir)) == true
+  end
+
+  defp single_loop?(grid) do
+    expected_count = Enum.count(grid, fn {_, v} -> v != "#" end)
+    actual_count = walk_count(grid, {0, 0}, :s)
+    expected_count == actual_count
+  end
+
+  defp walk_count(grid, xy, in_dir, count \\ 0)
+
+  defp walk_count(grid, {0, 0}, in_dir, count) when count > 0 do
+    count |> dbg()
+  end
+
+  defp walk_count(grid, xy, in_dir, count) do
+    tile = Map.fetch!(grid, xy) |> dbg()
+    out_dir = out_dir(tile, in_dir) |> dbg()
+    next_xy = Grid.translate(xy, out_dir)
+    walk_count(grid, next_xy, Grid.opposite(out_dir), count + 1)
   end
 end
