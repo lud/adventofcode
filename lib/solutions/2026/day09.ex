@@ -64,41 +64,37 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
     init_pos = {0, 0}
     from_dir = :__start__
 
-    complete_grid("F", init_pos, from_dir, _backtracks = [], grid, 10_000_000)
+    complete_grid("F", init_pos, from_dir, _backtracks = [], grid)
   end
 
-  defp complete_grid(tile, pos, from_dir, backs, _, 0) do
-    raise "max iter"
-  end
-
-  defp complete_grid("#", _pos, _from_dir, _backs, _grid, max_iter) do
+  defp complete_grid("#", _pos, _from_dir, _backs, _grid) do
     raise "block"
   end
 
-  defp complete_grid(tile, {0, 0}, from_dir, backs, grid, max_iter) when from_dir != :__start__ do
+  defp complete_grid(tile, {0, 0}, from_dir, backs, grid) when from_dir != :__start__ do
     "F" = tile
     :s = from_dir
 
     if valid_grid?(grid) do
       grid
     else
-      backtrack(backs, max_iter)
+      backtrack(backs)
     end
   end
 
-  defp complete_grid(tile, pos, from_dir, backs, grid, max_iter) when tile != "." do
+  defp complete_grid(tile, pos, from_dir, backs, grid) when tile != "." do
     dir = next_path(tile, from_dir)
     next_pos = Grid.translate(pos, dir)
     next_tile = Map.fetch!(grid, next_pos)
-    complete_grid(next_tile, next_pos, Grid.opposite(dir), backs, grid, max_iter - 1)
+    complete_grid(next_tile, next_pos, Grid.opposite(dir), backs, grid)
   end
 
-  defp complete_grid(".", pos, from_dir, backs, grid, max_iter) do
+  defp complete_grid(".", pos, from_dir, backs, grid) do
     # if the current position can be deduced because we filled neighbor tiles
     # already it's not a backtracking step
     case deduce_tile(grid, pos) do
       :impossible ->
-        backtrack(backs, max_iter)
+        backtrack(backs)
 
       "." ->
         from_dir
@@ -124,32 +120,42 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
               next_pos,
               next_from_dir,
               [{tracks, pos, grid} | backs],
-              Map.put(grid, pos, tile),
-              max_iter - 1
+              Map.put(grid, pos, tile)
             )
         end
 
       tile ->
         # just repeat the current step with the deduced tile
-        complete_grid(tile, pos, from_dir, backs, Map.put(grid, pos, tile), max_iter)
+        complete_grid(tile, pos, from_dir, backs, Map.put(grid, pos, tile))
     end
   end
 
-  defp backtrack([node_split | backs], max_iter) do
+  defp backtrack([node_split | backs] = all) do
+    print_backtrack(all)
+
     case node_split do
       {[{tile, next_tile, next_pos, next_from_dir} | tracks], pos, grid} ->
+        # IO.puts("backtracking #{length(tracks) + 1} / #{length(backs) + 1}")
+
         complete_grid(
           next_tile,
           next_pos,
           next_from_dir,
           [{tracks, pos, grid} | backs],
-          Map.put(grid, pos, tile),
-          max_iter - 1
+          Map.put(grid, pos, tile)
         )
 
       {[], _pos, _grid} ->
-        backtrack(backs, max_iter)
+        backtrack(backs)
     end
+  end
+
+  defp print_backtrack(backs) do
+    Enum.flat_map(backs, fn {tracks, _, _} ->
+      Enum.map(tracks, fn {tile, next_tile, next_pos, next_from_dir} -> tile end)
+    end)
+    |> :lists.reverse()
+    |> IO.puts()
   end
 
   defp next_path("-", :e), do: :w
