@@ -18,11 +18,8 @@ defmodule AdventOfCode.Solutions.Y26.Day08 do
     loop(seed, start, len, 1)
   end
 
-  def part_two({seed, start, len}) do
+  def part_two({_seed, _start, _len}) do
     "nope"
-    # search_repeat(seed, start, len, 1)
-
-    # loop(seed, 100_000_000_000_000 + start, len, 1)
   end
 
   defp loop(string, start, len, step) do
@@ -41,14 +38,5 @@ defmodule AdventOfCode.Solutions.Y26.Day08 do
     add = String.slice(string, step - 1, step)
 
     string <> String.reverse(add)
-  end
-
-  # look for a step where the string would be composed of two identique halfs
-  defp search_repeat(string, start, len, step) do
-    re = ~r/^.*(.+)\1+$/
-
-    case Regex.run(re, string, capture: :all_but_first) do
-      nil -> search_repeat(expand(string, step), start, len, step + 1)
-    end
   end
 end

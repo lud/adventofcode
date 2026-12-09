@@ -79,7 +79,7 @@ defmodule AdventOfCode.Solutions.Y26.Day09Test do
       """
       |> parse_grid()
 
-    assert "-" == Solution.deduce_tile(grid, {1, 0})
+    assert {"-", {2, 0}, {0, 0}} == Solution.deduce_tile(grid, {1, 0})
 
     grid =
       ~S"""
@@ -92,9 +92,9 @@ defmodule AdventOfCode.Solutions.Y26.Day09Test do
       """
       |> parse_grid()
 
-    assert "F" == Solution.deduce_tile(grid, {0, 0})
+    assert {"F", {0, 1}, {1, 0}} == Solution.deduce_tile(grid, {0, 0})
 
-    assert "7" == Solution.deduce_tile(grid, {2, 0})
+    assert {"7", {2, 1}, {1, 0}} == Solution.deduce_tile(grid, {2, 0})
 
     grid =
       ~S"""
@@ -107,7 +107,7 @@ defmodule AdventOfCode.Solutions.Y26.Day09Test do
       """
       |> parse_grid()
 
-    assert "-" == Solution.deduce_tile(grid, {1, 0})
+    assert {"-", {2, 0}, {0, 0}} == Solution.deduce_tile(grid, {1, 0})
 
     grid =
       ~S"""
