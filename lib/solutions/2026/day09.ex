@@ -1,4 +1,85 @@
 defmodule AdventOfCode.Solutions.Y26.Day09 do
+  @moduledoc """
+  ## Part two: edge-state propagation (planned rewrite)
+
+  The current part two is a depth-first search over the `.` cells. It does not
+  finish on the real input: after local deduction, 1844 dots remain, split into
+  about 200 small independent pockets (79 of them are 2x2 blocks, the largest
+  has 57 cells). Chronological backtracking multiplies the choices of all the
+  pockets together.
+
+  The rewrite drops the search and solves the board by propagation alone.
+
+  ### Reason about edges, not tiles
+
+  Every cell has four sides (n, s, w, e). Each side is an edge shared with the
+  neighbor cell, in one of three states:
+
+  * `yes` - the loop goes through that edge,
+  * `no` - it does not,
+  * unknown.
+
+  A cell state can be two 4-bit masks (yes, no), and setting an edge always
+  updates both cells that share it.
+
+  Initialization:
+
+  * sides pointing off the board or into a `#` are `no`,
+  * a known tile sets its two sides to `yes` and the two others to `no`,
+  * `#` cells are fully `no` and are never visited.
+
+  ### Rules, run on a worklist until nothing changes
+
+  1. A cell with 2 `yes` sides: its unknown sides become `no`.
+  2. A cell with 2 `no` sides: its unknown sides become `yes`.
+  3. No premature loop: when a `yes` edge joins two paths, look at the two ends
+     of the merged path. If they are orthogonal neighbors and the path does not
+     contain every non-`#` cell, the edge between them becomes `no`.
+
+  Each rule turns an unknown edge into `yes` or `no` and never reverts, and
+  every change pushes both cells of the edge on the worklist, so it terminates
+  in a number of steps linear in the board size.
+
+  ### The key difference with the tile-level clusters
+
+  The clusters of the search only take a cell in once its tile is known. With
+  edges, as soon as a tile points into a dot, that edge is `yes` and the dot is
+  already the end of the path, even though its shape is unknown.
+
+  The case that matters in the pockets is a path whose two ends point into two
+  neighbor dots:
+
+  ```
+  A B      the path comes up into both A and B
+  | |
+  L-J
+  ```
+
+  Rule 3 sets the edge A-B to `no`, so A and B each get a `no` side. Combined
+  with walls and other `no` edges through rule 2, this cascades and solves the
+  board.
+
+  ### Paths bookkeeping
+
+  Same structure as the current clusters, but keyed by cells that have at least
+  one `yes` edge, whatever their tile:
+
+  * `ends`: `%{end => other_end}`, a lone cell maps to itself,
+  * `sizes`: `%{end => path_length}`, to know if a closed path would contain
+    every non-`#` cell (that one closing is allowed).
+
+  On a `yes` edge between `u` and `v`: if `ends[u] == v` the loop is closing,
+  otherwise merge, `eu = ends[u] || u`, `ev = ends[v] || v`, then
+  `ends[eu] = ev`, `ends[ev] = eu`, `sizes[eu] = sizes[ev] = size(u) +
+  size(v)`, and apply rule 3 on `eu` and `ev`.
+
+  ### Answer
+
+  Convert each cell's `yes` mask back to a tile (`n+s` is `|`, `w+e` is `-`,
+  `s+e` is `F`, `s+w` is `7`, `n+e` is `L`, `n+w` is `J`), check that no `.`
+  is left and that the board is a single loop, then compute the price.
+  """
+
   alias AoC.Input
   alias AdventOfCode.Grid
 
@@ -18,11 +99,14 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
   end
 
   def part_two(grid) do
+    raise "part two is being rewritten with edge-state propagation, see @moduledoc"
+
     grid = fill_grid(grid)
     # start with dots that have the most already set neighbors (sorted asc by
     # number of neighbor dots)
 
     clusters = build_clusters(grid)
+    {grid, clusters, _} = fill_grid2(grid, dot_xys(grid), clusters, [])
 
     dot_xys =
       Enum.sort_by(dot_xys(grid), fn xy ->
@@ -76,24 +160,25 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
 
   IO.warn("@todo remove assertion")
 
-  defp fill_grid2(grid, xys, clusters) do
+  defp fill_grid2(grid, xys, clusters, seeds) do
     {neighs, {grid, clusters}} =
       Enum.flat_map_reduce(xys, {grid, clusters}, fn xy, {grid, clusters} ->
         "." = Map.fetch!(grid, xy)
 
-        case deduce_tile(grid, xy) do
-          :impossible ->
+        case candidates(grid, clusters, xy) do
+          [] ->
             throw(:impossible)
 
-          "." ->
+          [_, _ | _] ->
             {[], {grid, clusters}}
 
-          {tile, neigh1, neigh2} ->
+          [{tile, neigh1, neigh2}] ->
             grid = Map.put(grid, xy, tile)
 
             case update_clusters(clusters, xy, tile, neigh1, neigh2) do
-              {:ok, clusters} ->
-                {Grid.cardinal4(xy), {grid, clusters}}
+              {:ok, new_clusters} ->
+                old_ends = Enum.reject([other_end(clusters, neigh1), other_end(clusters, neigh2)], &is_nil/1)
+                {Enum.flat_map([xy | old_ends], &Grid.cardinal4/1), {grid, new_clusters}}
 
               :impossible ->
                 throw(:impossible)
@@ -111,11 +196,21 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
     neighs = neighs |> Enum.uniq() |> Enum.filter(&(Map.get(grid, &1) == "."))
 
     case neighs do
-      [] -> {grid, clusters}
-      [_ | _] -> fill_grid2(grid, Enum.uniq(neighs), clusters)
+      [] -> {grid, clusters, seeds}
+      [_ | _] -> fill_grid2(grid, neighs, clusters, neighs ++ seeds)
     end
   catch
     :impossible -> :impossible
+  end
+
+  defp candidates(grid, clusters, xy) do
+    grid
+    |> possible_tiles(xy)
+    |> Enum.reject(fn {_, neigh1, neigh2} -> premature_loop?(clusters, neigh1, neigh2) end)
+  end
+
+  defp premature_loop?(clusters, neigh1, neigh2) do
+    other_end(clusters, neigh1) == neigh2 and map_size(Map.drop(clusters, [neigh1, neigh2])) > 0
   end
 
   defp dot_xys(grid) do
@@ -126,7 +221,7 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
   end
 
   defp complete_grid([xy | dots], grid, clusters, tried) do
-    IO.puts(:lists.reverse(tried))
+    # IO.puts(:lists.reverse(tried))
     possible_tiles = possible_tiles(grid, xy)
 
     Enum.each(possible_tiles, fn {tile, neigh1, neigh2} ->
@@ -136,26 +231,26 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
         {:ok, clusters} ->
           neighs = xy |> Grid.cardinal4() |> Enum.filter(&(Map.get(grid, &1) == "."))
 
-          case fill_grid2(grid, neighs, clusters) do
-            :impossible ->
-              :ok
+          with {grid, clusters, seeds} <- fill_grid2(grid, neighs, clusters, neighs),
+               true <- groups_ok?(grid, clusters, seeds) do
+            # keep next dots in order. Some are filled now, but we will not
+            # reach them in this function. To ensure that we just need to drop
+            # the filled ones from the front of the list, so in
+            # `complete_grid([xy|dots], ...)`, `xy` is always a dot xy.
+            #
+            # And on the next iteration it's popped out, and if the next ones
+            # were filled in the current or previous iterations, this call can
+            # clean them up now:
+            sub_dots = Enum.drop_while(dots, &(Map.fetch!(grid, &1) != "."))
 
-            {grid, clusters} ->
-              # keep next dots in order. Some are filled now, but we will not
-              # reach them in this function. To ensure that we just need to drop
-              # the filled ones from the front of the list, so in
-              # `complete_grid([xy|dots], ...)`, `xy` is always a dot xy.
-              #
-              # And on the next iteration it's popped out, and if the next ones
-              # were filled in the current or previous iterations, this call can
-              # clean them up now:
-              sub_dots = Enum.drop_while(dots, &(Map.fetch!(grid, &1) != "."))
-
-              case sub_dots do
-                # finish
-                [] -> complete_grid([], grid, clusters, [tile | tried])
-                sub_dots -> complete_grid(sub_dots, grid, clusters, [tile | tried])
-              end
+            case sub_dots do
+              # finish
+              [] -> complete_grid([], grid, clusters, [tile | tried])
+              sub_dots -> complete_grid(sub_dots, grid, clusters, [tile | tried])
+            end
+          else
+            :impossible -> :ok
+            false -> :ok
           end
       end
     end)
@@ -211,6 +306,69 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
       nil -> nil
       :single -> xy
       other -> other
+    end
+  end
+
+  # -- Groups of dots ---------------------------------------------------------
+
+  # Each group of connected dots must be traversed by the loop, entering and
+  # exiting through the open sides of cluster endpoints, so it needs an even
+  # number of open sides, at least 2.
+
+  defp groups_ok?(grid, clusters, seeds) do
+    result =
+      Enum.reduce_while(seeds, %{}, fn seed, seen ->
+        if is_map_key(seen, seed) or Map.fetch!(grid, seed) != "." do
+          {:cont, seen}
+        else
+          {seen, ends} = flood_group([seed], grid, Map.put(seen, seed, true), [])
+
+          if valid_group?(ends, clusters),
+            do: {:cont, seen},
+            else: {:halt, :invalid}
+        end
+      end)
+
+    result != :invalid
+  end
+
+  defp flood_group([], _grid, seen, ends) do
+    {seen, ends}
+  end
+
+  defp flood_group([xy | stack], grid, seen, ends) do
+    {stack, seen, ends} =
+      Enum.reduce([:n, :s, :w, :e], {stack, seen, ends}, fn dir, {stack, seen, ends} = acc ->
+        neigh = Grid.translate(xy, dir)
+
+        case Map.get(grid, neigh) do
+          "." when is_map_key(seen, neigh) ->
+            acc
+
+          "." ->
+            {[neigh | stack], Map.put(seen, neigh, true), ends}
+
+          other ->
+            case connection(other, Grid.opposite(dir)) do
+              true -> {stack, seen, [neigh | ends]}
+              _ -> acc
+            end
+        end
+      end)
+
+    flood_group(stack, grid, seen, ends)
+  end
+
+  defp valid_group?([a, b], clusters) do
+    # Both open sides belong to the same cluster: the group closes it into a
+    # loop, which must then be the only cluster.
+    other_end(clusters, a) != b or map_size(Map.drop(clusters, [a, b])) == 0
+  end
+
+  defp valid_group?(ends, _clusters) do
+    case length(ends) do
+      0 -> false
+      n -> rem(n, 2) == 0
     end
   end
 
