@@ -15,7 +15,6 @@ defmodule AdventOfCode.Solutions.Y26.Day08 do
   end
 
   def part_one({seed, start, len}) do
-    seed |> dbg()
     loop(seed, start, len, 1)
   end
 
@@ -46,10 +45,9 @@ defmodule AdventOfCode.Solutions.Y26.Day08 do
 
   # look for a step where the string would be composed of two identique halfs
   defp search_repeat(string, start, len, step) do
-    step |> IO.inspect(limit: :infinity, label: "step")
     re = ~r/^.*(.+)\1+$/
 
-    case Regex.run(re, string, capture: :all_but_first) |> dbg() do
+    case Regex.run(re, string, capture: :all_but_first) do
       nil -> search_repeat(expand(string, step), start, len, step + 1)
     end
   end

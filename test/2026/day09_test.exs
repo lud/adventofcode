@@ -12,7 +12,12 @@ defmodule AdventOfCode.Solutions.Y26.Day09Test do
     apply(Solution, part, [problem])
   end
 
-  @tag :skip
+  defp parse_grid(input) do
+    input
+    |> Input.as_file()
+    |> Solution.parse(:part_one)
+  end
+
   test "part one example" do
     input = ~S"""
     ...#..
@@ -26,7 +31,6 @@ defmodule AdventOfCode.Solutions.Y26.Day09Test do
     assert 290_521 == solve(input, :part_one)
   end
 
-  @tag :skip
   test "part one example - tiny mainboard" do
     input = ~S"""
     F-7
@@ -37,7 +41,6 @@ defmodule AdventOfCode.Solutions.Y26.Day09Test do
     assert 50_104 == solve(input, :part_one)
   end
 
-  @tag :skip
   test "part one example - larger mainboard" do
     input = ~S"""
     ..........
@@ -67,6 +70,19 @@ defmodule AdventOfCode.Solutions.Y26.Day09Test do
   test "part one example - deduce tile" do
     grid =
       ~S"""
+      F.7#..
+      ......
+      F...F.
+      L..7..
+      ......
+      ...#..
+      """
+      |> parse_grid()
+
+    assert "-" == Solution.deduce_tile(grid, {1, 0})
+
+    grid =
+      ~S"""
       ...#..
       ......
       F...F.
@@ -74,10 +90,10 @@ defmodule AdventOfCode.Solutions.Y26.Day09Test do
       ......
       ...#..
       """
-      |> Input.as_file()
-      |> Solution.parse(:part_one)
+      |> parse_grid()
 
     assert "F" == Solution.deduce_tile(grid, {0, 0})
+
     assert "7" == Solution.deduce_tile(grid, {2, 0})
 
     grid =
@@ -89,8 +105,7 @@ defmodule AdventOfCode.Solutions.Y26.Day09Test do
       ......
       ...#..
       """
-      |> Input.as_file()
-      |> Solution.parse(:part_one)
+      |> parse_grid()
 
     assert "-" == Solution.deduce_tile(grid, {1, 0})
 
@@ -103,17 +118,16 @@ defmodule AdventOfCode.Solutions.Y26.Day09Test do
       F.....
       L-J#LJ
       """
-      |> Input.as_file()
-      |> Solution.parse(:part_one)
+      |> parse_grid()
 
     assert "." == Solution.deduce_tile(grid, {1, 1})
   end
 
-  # @part_one_solution CHANGE_ME
-  #
-  # test "part one solution" do
-  #   assert {:ok, @part_one_solution} == AoC.run(2026, 9, :part_one)
-  # end
+  @part_one_solution 8_037_864_807
+
+  test "part one solution" do
+    assert {:ok, @part_one_solution} == AoC.run(2026, 9, :part_one)
+  end
 
   # test "part two example" do
   #   input = ~S"""
