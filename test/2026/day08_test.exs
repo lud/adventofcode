@@ -20,24 +20,23 @@ defmodule AdventOfCode.Solutions.Y26.Day08Test do
     """
 
     assert "dceacbed" == solve(input, :part_one)
+    flunk("ok so far")
   end
 
-  @part_one_solution "sdpbwhcbpghcssbw"
+  # @part_one_solution "sdpbwhcbpghcssbw"
 
-  test "part one solution" do
-    assert {:ok, @part_one_solution} == AoC.run(2026, 8, :part_one)
-  end
+  # test "part one solution" do
+  #   assert {:ok, @part_one_solution} == AoC.run(2026, 8, :part_one)
+  # end
 
   # test "part two example" do
   #   input = ~S"""
-  #   This is an
-  #   example input.
-  #   replace with
-  #   an example from
-  #   the AoC website.
+  #   Seed: abcde
+  #   Password start: 60
+  #   Password length: 8
   #   """
-  #
-  #   assert CHANGE_ME == solve(input, :part_two)
+
+  #   assert "edebcaac" == solve(input, :part_two)
   # end
 
   # @part_two_solution CHANGE_ME

@@ -1,0 +1,118 @@
+defmodule AdventOfCode.Solutions.Y26.Day09Test do
+  alias AoC.Input, warn: false
+  alias AdventOfCode.Solutions.Y26.Day09, as: Solution, warn: false
+  use ExUnit.Case, async: true
+
+  defp solve(input, part) do
+    problem =
+      input
+      |> Input.as_file()
+      |> Solution.parse(part)
+
+    apply(Solution, part, [problem])
+  end
+
+  test "part one example" do
+    input = ~S"""
+    ...#..
+    ......
+    F...F.
+    L..7..
+    ......
+    ...#..
+    """
+
+    assert 290_521 == solve(input, :part_one)
+  end
+
+  test "part one example - tiny mainboard" do
+    input = ~S"""
+    F-7
+    |#|
+    L-J
+    """
+
+    assert 50_104 == solve(input, :part_one)
+  end
+
+  test "part one example - larger mainboard" do
+    input = ~S"""
+    ..........
+    .|.F..|...
+    ..|....-..
+    ...L.F-..J
+    L...#...-.
+    .....-...|
+    ..7#L..|..
+    |.........
+    ..||..-.-.
+    ..........
+    """
+
+    assert 1_853_455 == solve(input, :part_one)
+  end
+
+  test "part one example - position factor" do
+    assert 1 == Solution.position_factor({0, 0})
+    assert 2026 == Solution.position_factor({2, 25})
+  end
+
+  test "part one example - print time" do
+    assert 26_338 == Solution.print_time("J", {2, 25})
+  end
+
+  test "part one example - deduce tile" do
+    grid =
+      ~S"""
+      ...#..
+      ......
+      F...F.
+      L..7..
+      ......
+      ...#..
+      """
+      |> Input.as_file()
+      |> Solution.parse(:part_one)
+
+    assert "F" == Solution.deduce_tile(grid, {0, 0})
+    assert "7" == Solution.deduce_tile(grid, {2, 0})
+
+    grid =
+      ~S"""
+      F.7#..
+      ......
+      F...F.
+      L..7..
+      ......
+      ...#..
+      """
+      |> Input.as_file()
+      |> Solution.parse(:part_one)
+
+    assert "-" == Solution.deduce_tile(grid, {1, 0})
+  end
+
+  # @part_one_solution CHANGE_ME
+  #
+  # test "part one solution" do
+  #   assert {:ok, @part_one_solution} == AoC.run(2026, 9, :part_one)
+  # end
+
+  # test "part two example" do
+  #   input = ~S"""
+  #   This is an
+  #   example input.
+  #   replace with
+  #   an example from
+  #   the AoC website.
+  #   """
+  #
+  #   assert CHANGE_ME == solve(input, :part_two)
+  # end
+
+  # @part_two_solution CHANGE_ME
+  #
+  # test "part two solution" do
+  #   assert {:ok, @part_two_solution} == AoC.run(2026, 9, :part_two)
+  # end
+end
