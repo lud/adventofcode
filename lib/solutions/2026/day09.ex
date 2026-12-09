@@ -37,6 +37,7 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
       Enum.reduce(grid, {grid, _updated? = false}, fn
         {xy, "."}, {grid, up?} ->
           case deduce_tile(grid, xy) do
+            :impossible -> raise "impossible"
             "." -> {grid, up?}
             v -> {Map.put(grid, xy, v), _updated? = true}
           end
@@ -60,7 +61,7 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
     # the direction we are coming from from the point of view of the current
     # tile
     init_pos = {0, 0}
-    from_dir = :s
+    from_dir = :__start__
 
     complete_grid("F", init_pos, from_dir, _backtracks = [], grid, 100)
   end
@@ -70,38 +71,86 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
     raise "max iter"
   end
 
-  defp complete_grid(".", _pos, _from_dir, _backs, _grid, max_iter) do
-    raise "branch"
-  end
-
   defp complete_grid("#", _pos, _from_dir, _backs, _grid, max_iter) do
     raise "block"
   end
 
-  defp complete_grid(tile, pos, from_dir, backs, grid, max_iter) do
-    IO.puts("#{inspect(pos)}  #{tile} from #{from_dir}")
-    dir = next_path(tile, from_dir) |> dbg()
-    next_pos = Grid.translate(pos, dir)
+  defp complete_grid(tile, {0, 0}, from_dir, backs, grid, max_iter) when from_dir != :__start__ do
+    "F" = tile
+    :s = from_dir
+    Grid.print(grid)
+    if valid_grid?(grid) do
 
-    case Map.fetch!(grid, next_pos) do
+      grid
+    else
+
+      backtrack(backs, max_iter)
+  end
+  end
+
+  defp complete_grid(tile, pos, from_dir, backs, grid, max_iter) when tile != "." do
+    IO.puts("#{inspect(pos)}  #{tile} from #{from_dir}")
+    dir = next_path(tile, from_dir)
+    next_pos = Grid.translate(pos, dir)
+    next_tile = Map.fetch!(grid, next_pos)
+    complete_grid(next_tile, next_pos, Grid.opposite(dir), backs, grid, max_iter - 1)
+  end
+
+  defp complete_grid(".", pos, from_dir, backs, grid, max_iter) do
+    Grid.print(grid)
+    # if the current position can be deduced because we filled neighbor tiles
+    # already it's not a backtracking step
+    case deduce_tile(grid, pos) do
+      :impossible ->
+        backtrack(backs, max_iter)
+
       "." ->
-        case possible_tiles(Grid.opposite(dir), next_pos, grid) |> dbg() do
-          {:choice, [h | tracks]} ->
+        from_dir
+        |> possible_tiles()
+        |> Enum.flat_map(fn {next_dir, tile} ->
+          next_pos = Grid.translate(pos, next_dir)
+          next_tile = Map.get(grid, next_pos)
+          next_from_dir = Grid.opposite(next_dir)
+
+          case connection(next_tile, next_from_dir) do
+            :unknown -> [{tile, next_tile, next_pos, next_from_dir}]
+            true -> [{tile, next_tile, next_pos, next_from_dir}]
+            :blocked -> []
+          end
+        end)
+        |> case do
+          [] ->
+            raise "no tracks"
+
+          [{tile, next_tile, next_pos, next_from_dir} | tracks] ->
             complete_grid(
-              h,
+              next_tile,
               next_pos,
-              Grid.opposite(dir),
-              [{tracks, grid} | backs],
-              Map.put(grid, next_pos, h),
+              next_from_dir,
+              [{tracks, pos, grid} | backs],
+              Map.put(grid, pos, tile),
               max_iter - 1
             )
         end
 
-      "#" ->
-        raise "dead end"
+      tile ->
+        IO.puts("deduced #{tile} at #{inspect(pos)}")
+        # just repeat the current step with the deduced tile
+        complete_grid(tile, pos, from_dir, backs, Map.put(grid, pos, tile), max_iter)
+    end
+  end
 
-      next_tile ->
-        complete_grid(next_tile, next_pos, Grid.opposite(dir), backs, grid, max_iter - 1)
+  defp backtrack([node_split | backs], max_iter) do
+    case node_split do
+      {[{tile, next_tile, next_pos, next_from_dir} | tracks], pos, grid} ->
+        complete_grid(
+          next_tile,
+          next_pos,
+          next_from_dir,
+          [{tracks, pos, grid} | backs],
+          Map.put(grid, pos, tile),
+          max_iter - 1
+        )
     end
   end
 
@@ -117,50 +166,43 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
   defp next_path("J", :w), do: :n
   defp next_path("L", :e), do: :n
   defp next_path("L", :n), do: :e
-
-  defp possible_tiles(dir = :n, pos, grid) do
-    possibles = possible_tiles(dir)
-
-    possibles
-    |> Enum.flat_map(fn {next_dir, next_tile} ->
-      other_tile = Map.get(grid, Grid.translate(pos, next_dir)) |> dbg()
-
-      case connection(other_tile, Grid.opposite(dir)) do
-        :unknown -> [next_tile]
-        true -> [next_tile]
-        :blocked -> []
-      end
-    end)
-    |> case do
-      [] -> raise "no tracks"
-      [_ | _] = tracks -> {:choice, tracks}
-    end
-    |> dbg()
-  end
+  defp next_path("F", :__start__), do: :e
 
   defp possible_tiles(:n), do: [s: "|", e: "L", w: "J"]
+  defp possible_tiles(:s), do: [n: "|", e: "F", w: "7"]
+  defp possible_tiles(:w), do: [e: "-", s: "7", n: "J"]
+  defp possible_tiles(:e), do: [w: "-", s: "F", n: "L"]
 
   def deduce_tile(grid, xy) do
+    xy |> IO.inspect(limit: :infinity, label: "deducing")
     north = Map.get(grid, Grid.translate(xy, :n)) |> connection(:s)
     south = Map.get(grid, Grid.translate(xy, :s)) |> connection(:n)
     west = Map.get(grid, Grid.translate(xy, :w)) |> connection(:e)
     east = Map.get(grid, Grid.translate(xy, :e)) |> connection(:w)
+    {north, south, west, east} |> dbg()
 
-    case {north, south, west, east} do
-      {true, true, _, _} -> "|"
-      {_, _, true, true} -> "-"
-      {_, true, _, true} -> "F"
-      {_, true, true, _} -> "7"
-      {true, _, _, true} -> "L"
-      {true, _, true, _} -> "J"
-      {_, _, :blocked, :blocked} -> "|"
-      {:blocked, :blocked, _, _} -> "-"
-      {:blocked, _, :blocked, _} -> "F"
-      {:blocked, _, _, :blocked} -> "7"
-      {_, :blocked, :blocked, _} -> "L"
-      {_, :blocked, _, :blocked} -> "J"
-      _ -> "."
-    end
+    deduced =
+      case {north, south, west, east} do
+        {true, true, _, _} -> "|"
+        {_, _, true, true} -> "-"
+        {_, true, _, true} -> "F"
+        {_, true, true, _} -> "7"
+        {true, _, _, true} -> "L"
+        {true, _, true, _} -> "J"
+        {_, :blocked, :blocked, :blocked} -> :impossible
+        {:blocked, _, :blocked, :blocked} -> :impossible
+        {:blocked, :blocked, _, :blocked} -> :impossible
+        {:blocked, :blocked, :blocked, _} -> :impossible
+        {_, _, :blocked, :blocked} -> "|"
+        {:blocked, :blocked, _, _} -> "-"
+        {:blocked, _, :blocked, _} -> "F"
+        {:blocked, _, _, :blocked} -> "7"
+        {_, :blocked, :blocked, _} -> "L"
+        {_, :blocked, _, :blocked} -> "J"
+        _ -> "."
+      end
+
+    deduced |> dbg()
   end
 
   # connection can be a boolean or a :blocked or :unknown
@@ -190,5 +232,12 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
       end
 
     base * position_factor(xy)
+  end
+
+
+  defp valid_grid?(grid) do
+    Enum.all?(grid, fn {xy, tile} ->
+
+    end)
   end
 end
