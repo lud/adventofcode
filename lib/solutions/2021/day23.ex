@@ -26,6 +26,7 @@ defmodule AdventOfCode.Solutions.Y21.Day23.StepCompiler do
 end
 
 defmodule AdventOfCode.Solutions.Y21.Day23 do
+  alias AdventOfCode.Grid
   alias AdventOfCode.Solutions.Y21.Day23.StepCompiler
   alias AoC.Input
 
@@ -60,10 +61,8 @@ defmodule AdventOfCode.Solutions.Y21.Day23 do
   defp c2b(x), do: :erlang.list_to_atom([x])
 
   def part_all(problem, large?) do
-    seen = %{problem => 0}
-    reduce([{0, problem}], seen, large?)
-  catch
-    {:win, nrj} -> nrj
+    {:ok, nrj} = Grid.dijkstra(problem, &win?(&1, large?), &possible_nexts(&1, large?))
+    nrj
   end
 
   def part_one(problem) do
@@ -97,50 +96,7 @@ defmodule AdventOfCode.Solutions.Y21.Day23 do
     |> part_all(true)
   end
 
-  defp reduce([best | worlds], seen, large?) do
-    {best_nrj, best_world} = best
-    if win?(best_world, large?), do: throw({:win, best_nrj})
-    # Process.sleep(100)
-    nexts = possible_nexts(best, large?)
-
-    {worlds, seen} =
-      Enum.reduce(nexts, {worlds, seen}, fn {nrj, world}, {worlds, seen} ->
-        case Map.fetch(seen, world) do
-          # already seen with lower energy, just skip that one
-          {:ok, lower} when lower <= nrj ->
-            {worlds, seen}
-
-          # already seen but we found better energy to that state, update the
-          # energy in the seen but do not add the state in the list
-          {:ok, higher} when higher > nrj ->
-            worlds = swap_energy(worlds, world, nrj, higher)
-            {worlds, Map.put(seen, world, nrj)}
-
-          # this state is new. maybe it's win. otherwise we add the state in the
-          # list and ernegy to the seen
-          :error ->
-            {insert_world(worlds, nrj, world), Map.put(seen, world, nrj)}
-        end
-      end)
-
-    reduce(worlds, seen, large?)
-  end
-
-  def insert_world([{lower, w} | rest], nrj, world) when nrj > lower,
-    do: [{lower, w} | insert_world(rest, nrj, world)]
-
-  def insert_world([{lower, w} | rest], nrj, world) when nrj <= lower,
-    do: [{nrj, world}, {lower, w} | rest]
-
-  def insert_world([], nrj, world),
-    do: [{nrj, world}]
-
-  defp swap_energy(worlds, world, nrj, higher) do
-    worlds = worlds -- [{higher, world}]
-    insert_world(worlds, nrj, world)
-  end
-
-  def possible_nexts({nrj, world}, large?) do
+  def possible_nexts(world, large?) do
     # possible destinations for a pod:
     # - if it is in the hallway it can only move to the lowest free place in its
     #   room if there is no other pod species inside
@@ -158,9 +114,7 @@ defmodule AdventOfCode.Solutions.Y21.Day23 do
         if blocked_path?(world, path) do
           acc
         else
-          new_nrj = length(path) * cost(letter) + nrj
-          next_word = move(world, pos, dest, letter)
-          [{new_nrj, next_word} | acc]
+          [{move(world, pos, dest, letter), length(path) * cost(letter)} | acc]
         end
       end)
     end)

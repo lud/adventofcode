@@ -129,39 +129,98 @@ defmodule AdventOfCode.Grid do
   defp self_char(nil), do: " "
   defp self_char(<<a>>), do: a
 
-  def bfs_path(map, start_pos, end_pos, get_neighs) do
-    bfs_path(
-      map,
-      [start_pos],
-      end_pos,
-      get_neighs,
-      _round = 1,
-      _seen = %{start_pos => true}
-    )
-  catch
-    {:found, path} -> {:ok, path}
-    :not_found -> {:error, :no_path}
-  end
-
-  defp bfs_path(map, [_ | _] = open, end_pos, get_neighs, round, seen) do
-    neighs =
-      open
-      |> Enum.flat_map(fn pos -> get_neighs.(pos, map) end)
-      |> Enum.uniq()
-      |> Enum.filter(&(not Map.has_key?(seen, &1)))
-
-    if end_pos in neighs do
-      throw({:found, round})
+  def bfs_path(start, target, get_neighs) do
+    case bfs(start, target_fun(target), get_neighs) do
+      {:found, node, seen} -> {:ok, unwind_path(seen, node, [])}
+      {:exhausted, _seen} -> {:error, :no_path}
     end
-
-    seen = Map.merge(seen, Map.new(neighs, &{&1, true}))
-
-    bfs_path(map, neighs, end_pos, get_neighs, round + 1, seen)
   end
 
-  defp bfs_path(_, [], _, _, _, _) do
-    throw(:not_found)
+  def bfs_distance(start, target, get_neighs) do
+    case bfs(start, target_fun(target), get_neighs) do
+      {:found, node, seen} -> {:ok, seen |> Map.fetch!(node) |> elem(1)}
+      {:exhausted, _seen} -> {:error, :no_path}
+    end
   end
+
+  def bfs_reachable(start, get_neighs) do
+    {:exhausted, seen} = bfs(start, fn _ -> false end, get_neighs)
+    Map.new(seen, fn {node, {_parent, dist}} -> {node, dist} end)
+  end
+
+  defp bfs(start, target?, get_neighs) do
+    seen = %{start => {:root, 0}}
+
+    if target?.(start),
+      do: {:found, start, seen},
+      else: bfs_loop(:queue.from_list([{start, 0}]), {target?, get_neighs}, seen)
+  end
+
+  defp bfs_loop(queue, {_, get_neighs} = ctx, seen) do
+    case :queue.out(queue) do
+      {:empty, _} -> {:exhausted, seen}
+      {{:value, {node, dist}}, queue} -> bfs_expand(get_neighs.(node), node, dist + 1, queue, ctx, seen)
+    end
+  end
+
+  defp bfs_expand([], _parent, _dist, queue, ctx, seen) do
+    bfs_loop(queue, ctx, seen)
+  end
+
+  defp bfs_expand([node | nodes], parent, dist, queue, ctx, seen) when is_map_key(seen, node) do
+    bfs_expand(nodes, parent, dist, queue, ctx, seen)
+  end
+
+  defp bfs_expand([node | nodes], parent, dist, queue, {target?, _} = ctx, seen) do
+    seen = Map.put(seen, node, {parent, dist})
+
+    if target?.(node),
+      do: {:found, node, seen},
+      else: bfs_expand(nodes, parent, dist, :queue.in({node, dist}, queue), ctx, seen)
+  end
+
+  defp unwind_path(seen, node, acc) do
+    case Map.fetch!(seen, node) do
+      {_, 0} -> [node | acc]
+      {parent, _} -> unwind_path(seen, parent, [node | acc])
+    end
+  end
+
+  def dijkstra(start, target, get_neighs) do
+    dijkstra_loop(:gb_sets.singleton({0, start}), target_fun(target), get_neighs, %{start => 0})
+  end
+
+  defp dijkstra_loop(open, target?, get_neighs, best) do
+    if :gb_sets.is_empty(open) do
+      {:error, :no_path}
+    else
+      {{cost, node}, open} = :gb_sets.take_smallest(open)
+
+      cond do
+        cost > Map.fetch!(best, node) ->
+          dijkstra_loop(open, target?, get_neighs, best)
+
+        target?.(node) ->
+          {:ok, cost}
+
+        true ->
+          {open, best} =
+            Enum.reduce(get_neighs.(node), {open, best}, fn {neigh, step_cost}, {open, best} = acc ->
+              neigh_cost = cost + step_cost
+
+              case best do
+                %{^neigh => known} when known <= neigh_cost -> acc
+                _ -> {:gb_sets.add({neigh_cost, neigh}, open), Map.put(best, neigh, neigh_cost)}
+              end
+            end)
+
+          dijkstra_loop(open, target?, get_neighs, best)
+      end
+    end
+  end
+
+  defp target_fun(target) when is_function(target, 1), do: target
+  defp target_fun(target), do: &(&1 === target)
 
   def cardinal4(xy) do
     [

@@ -1,4 +1,5 @@
 defmodule AdventOfCode.Solutions.Y23.Day25 do
+  alias AdventOfCode.Grid
   alias AoC.Input
 
   def read_file(file, _part) do
@@ -58,20 +59,7 @@ defmodule AdventOfCode.Solutions.Y23.Day25 do
   end
 
   defp count_reachable(graph, start) do
-    count_reachable([start], %{}, graph)
-  end
-
-  defp count_reachable([h | t], seen, graph) when is_map_key(seen, h) do
-    count_reachable(t, seen, graph)
-  end
-
-  defp count_reachable([h | t], seen, graph) do
-    others = Map.fetch!(graph, h)
-    count_reachable(others ++ t, Map.put(seen, h, true), graph)
-  end
-
-  defp count_reachable([], seen, _graph) do
-    map_size(seen)
+    start |> Grid.bfs_reachable(&Map.fetch!(graph, &1)) |> map_size()
   end
 
   defp cut(graph, a, b) do

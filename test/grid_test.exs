@@ -1,0 +1,120 @@
+defmodule AdventOfCode.GridTest do
+  alias AdventOfCode.Grid
+  use ExUnit.Case, async: true
+
+  @maze ~S"""
+  S.#....
+  .##.##.
+  ....#E.
+  """
+
+  defp maze do
+    {grid, _, _} =
+      @maze
+      |> String.split("\n")
+      |> Grid.parse_lines(fn
+        ?# -> :ignore
+        c -> {:ok, c}
+      end)
+
+    grid
+  end
+
+  defp maze_neighs(grid) do
+    fn xy -> xy |> Grid.cardinal4() |> Enum.filter(&Map.has_key?(grid, &1)) end
+  end
+
+  defp weighted(edges) do
+    fn node -> Map.get(edges, node, []) end
+  end
+
+  describe "bfs_path" do
+    test "returns the shortest path from start to target, both included" do
+      grid = maze()
+      assert {:ok, path} = Grid.bfs_path({0, 0}, {5, 2}, maze_neighs(grid))
+
+      assert [{0, 0} | _] = path
+      assert {5, 2} = List.last(path)
+      assert 14 = length(path)
+
+      path
+      |> Enum.chunk_every(2, 1, :discard)
+      |> Enum.each(fn [a, b] -> assert b in Grid.cardinal4(a) end)
+    end
+
+    test "accepts a predicate as the target" do
+      grid = maze()
+      assert {:ok, path} = Grid.bfs_path({0, 0}, &(Map.get(grid, &1) == ?E), maze_neighs(grid))
+      assert {5, 2} = List.last(path)
+    end
+
+    test "returns the start alone when it is the target" do
+      assert {:ok, [{0, 0}]} = Grid.bfs_path({0, 0}, {0, 0}, maze_neighs(maze()))
+    end
+
+    test "returns an error when the target cannot be reached" do
+      assert {:error, :no_path} = Grid.bfs_path({0, 0}, {10, 10}, maze_neighs(maze()))
+    end
+  end
+
+  describe "bfs_distance" do
+    test "returns the number of steps to the target" do
+      assert {:ok, 13} = Grid.bfs_distance({0, 0}, {5, 2}, maze_neighs(maze()))
+    end
+
+    test "accepts a predicate as the target" do
+      grid = maze()
+      assert {:ok, 13} = Grid.bfs_distance({0, 0}, &(Map.get(grid, &1) == ?E), maze_neighs(grid))
+    end
+
+    test "returns zero when the start is the target" do
+      assert {:ok, 0} = Grid.bfs_distance({0, 0}, {0, 0}, maze_neighs(maze()))
+    end
+
+    test "returns an error when the target cannot be reached" do
+      assert {:error, :no_path} = Grid.bfs_distance({0, 0}, {10, 10}, maze_neighs(maze()))
+    end
+  end
+
+  describe "bfs_reachable" do
+    test "returns the distance to every reachable node, start included" do
+      grid = maze()
+      reachable = Grid.bfs_reachable({0, 0}, maze_neighs(grid))
+
+      assert map_size(grid) == map_size(reachable)
+      assert 0 = Map.fetch!(reachable, {0, 0})
+      assert 1 = Map.fetch!(reachable, {1, 0})
+      assert 13 = Map.fetch!(reachable, {5, 2})
+    end
+
+    test "excludes nodes that cannot be reached" do
+      neighs = weighted(%{a: [:b], b: [:a], c: [:a]})
+      assert %{a: 0, b: 1} == Grid.bfs_reachable(:a, neighs)
+    end
+  end
+
+  describe "dijkstra" do
+    test "prefers the cheaper path over the one with fewer steps" do
+      neighs = weighted(%{a: [b: 10, c: 1], c: [d: 1], d: [b: 1]})
+      assert {:ok, 3} = Grid.dijkstra(:a, :b, neighs)
+    end
+
+    test "lowers the cost of a node already discovered with a higher cost" do
+      neighs = weighted(%{a: [b: 5, c: 1], c: [b: 1], b: [t: 1]})
+      assert {:ok, 3} = Grid.dijkstra(:a, :t, neighs)
+    end
+
+    test "accepts a predicate as the target" do
+      neighs = weighted(%{a: [b: 2, c: 1], b: [t1: 1], c: [t2: 5]})
+      assert {:ok, 3} = Grid.dijkstra(:a, &(&1 in [:t1, :t2]), neighs)
+    end
+
+    test "returns zero when the start is the target" do
+      assert {:ok, 0} = Grid.dijkstra(:a, :a, weighted(%{a: [b: 1]}))
+    end
+
+    test "returns an error when the target cannot be reached" do
+      assert {:error, :no_path} = Grid.dijkstra(:a, :z, weighted(%{a: [b: 1], b: [a: 1]}))
+    end
+  end
+end

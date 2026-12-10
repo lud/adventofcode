@@ -36,7 +36,7 @@ defmodule AdventOfCode.Solutions.Y19.Day20 do
     end_pos = Map.fetch!(outer_warps, :exit)
 
     {:ok, len} =
-      Grid.bfs_path(map, start_pos, end_pos, fn {_, _} = xy, map ->
+      Grid.bfs_distance(start_pos, end_pos, fn {_, _} = xy ->
         base = xy |> Grid.cardinal4() |> Enum.filter(&(Map.get(map, &1) == :floor))
 
         case Map.get(outer_warps, xy) do
@@ -196,7 +196,7 @@ defmodule AdventOfCode.Solutions.Y19.Day20 do
     {ex, ey} = Map.fetch!(outer_warps, :exit)
 
     {:ok, len} =
-      Grid.bfs_path(map, {sx, sy, 0}, {ex, ey, 0}, fn {x, y, z}, map ->
+      Grid.bfs_distance({sx, sy, 0}, {ex, ey, 0}, fn {x, y, z} ->
         base =
           {x, y}
           |> Grid.cardinal4()

@@ -16,43 +16,18 @@ defmodule AdventOfCode.Solutions.Y23.Day17 do
   defp solve(grid, part) do
     target_xy = {Grid.max_x(grid), Grid.max_y(grid)}
 
-    start_poses =
-      :gb_sets.from_list([
-        {0, {0, 0}, {:e, 0}},
-        {0, {0, 0}, {:s, 0}}
-      ])
-
-    find_target(start_poses, target_xy, %{}, grid, part)
-  end
-
-  defp find_target(open, target_xy, seen, grid, part) do
-    case :gb_sets.take_smallest(open) do
-      {{cost, ^target_xy, _}, _} -> cost
-      {node, open} -> discover_node(node, open, target_xy, seen, grid, part)
+    neighs = fn
+      :start -> [{{{0, 0}, {:e, 0}}, 0}, {{{0, 0}, {:s, 0}}, 0}]
+      node -> next_poses(node, grid, part)
     end
-  end
 
-  defp discover_node(node, open, target_xy, seen, grid, part) do
-    next_poses = next_poses(node, grid, part)
-
-    {next_poses, seen} =
-      Enum.flat_map_reduce(next_poses, seen, fn {_, xy, dc} = node, seen ->
-        key = {xy, dc}
-
-        if Map.has_key?(seen, key) do
-          {[], seen}
-        else
-          {[node], Map.put(seen, key, true)}
-        end
-      end)
-
-    open = Enum.reduce(next_poses, open, &:gb_sets.add/2)
-    find_target(open, target_xy, seen, grid, part)
+    {:ok, cost} = Grid.dijkstra(:start, fn node -> match?({^target_xy, _}, node) end, neighs)
+    cost
   end
 
   # -- Next positions for part two --------------------------------------------
 
-  defp next_poses({cost, xy, {dir, count}}, grid, :part_two) do
+  defp next_poses({xy, {dir, count}}, grid, :part_two) do
     can_continue? = count <= 9
     can_turn? = count >= 4
 
@@ -61,7 +36,7 @@ defmodule AdventOfCode.Solutions.Y23.Day17 do
         xy_cont = Grid.translate(xy, dir)
 
         case Map.fetch(grid, xy_cont) do
-          {:ok, add_cost} -> [{cost + add_cost, xy_cont, {dir, count + 1}}]
+          {:ok, add_cost} -> [{{xy_cont, {dir, count + 1}}, add_cost}]
           :error -> []
         end
       else
@@ -76,13 +51,13 @@ defmodule AdventOfCode.Solutions.Y23.Day17 do
 
       poses =
         case Map.fetch(grid, left_xy) do
-          {:ok, add_cost} -> [{cost + add_cost, left_xy, {left_dir, 1}} | poses]
+          {:ok, add_cost} -> [{{left_xy, {left_dir, 1}}, add_cost} | poses]
           :error -> poses
         end
 
       poses =
         case Map.fetch(grid, right_xy) do
-          {:ok, add_cost} -> [{cost + add_cost, right_xy, {right_dir, 1}} | poses]
+          {:ok, add_cost} -> [{{right_xy, {right_dir, 1}}, add_cost} | poses]
           :error -> poses
         end
 
@@ -94,7 +69,7 @@ defmodule AdventOfCode.Solutions.Y23.Day17 do
 
   # -- Next positions for part one --------------------------------------------
 
-  defp next_poses({cost, xy, {dir, count}}, grid, :part_one) do
+  defp next_poses({xy, {dir, count}}, grid, :part_one) do
     can_continue? = count < 3
 
     poses =
@@ -102,7 +77,7 @@ defmodule AdventOfCode.Solutions.Y23.Day17 do
         xy_cont = Grid.translate(xy, dir)
 
         case Map.fetch(grid, xy_cont) do
-          {:ok, add_cost} -> [{cost + add_cost, xy_cont, {dir, count + 1}}]
+          {:ok, add_cost} -> [{{xy_cont, {dir, count + 1}}, add_cost}]
           :error -> []
         end
       else
@@ -116,13 +91,13 @@ defmodule AdventOfCode.Solutions.Y23.Day17 do
 
     poses =
       case Map.fetch(grid, left_xy) do
-        {:ok, add_cost} -> [{cost + add_cost, left_xy, {left_dir, 1}} | poses]
+        {:ok, add_cost} -> [{{left_xy, {left_dir, 1}}, add_cost} | poses]
         :error -> poses
       end
 
     poses =
       case Map.fetch(grid, right_xy) do
-        {:ok, add_cost} -> [{cost + add_cost, right_xy, {right_dir, 1}} | poses]
+        {:ok, add_cost} -> [{{right_xy, {right_dir, 1}}, add_cost} | poses]
         :error -> poses
       end
 

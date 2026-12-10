@@ -1,4 +1,5 @@
 defmodule AdventOfCode.Solutions.Y22.Day18 do
+  alias AdventOfCode.Grid
   alias AoC.Input
 
   def read_file(file, _part) do
@@ -37,34 +38,19 @@ defmodule AdventOfCode.Solutions.Y22.Day18 do
     zh = Enum.reduce(cube_list, &max_z/2) + 1
 
     path_start = {xl, yl, zl}
-    max_range = {xh, yh, zh}
+    minmax = {path_start, {xh, yh, zh}}
 
-    explored = explore([path_start], {path_start, max_range}, lookup_map, %{})
+    free_neighs = fn cube ->
+      cube
+      |> cardinal_neighbours()
+      |> Enum.filter(&(in_boundary(&1, minmax) and not Map.has_key?(lookup_map, &1)))
+    end
 
-    explored |> Map.values() |> Enum.sum()
-  end
-
-  defp explore([cur | open], minmax, lookup_map, explored) do
-    {lava_neighs, free_neighs} = split_neighs(cur, lookup_map, minmax)
-    faces = length(lava_neighs)
-    explored = Map.put(explored, cur, faces)
-    free_neighs = Enum.filter(free_neighs, &(&1 not in open and not Map.has_key?(explored, &1)))
-    explore(free_neighs ++ open, minmax, lookup_map, explored)
-  end
-
-  defp explore([], _, _, explored) do
-    explored
-  end
-
-  defp split_neighs(cube, lookup_map, minmax) do
-    neighs = cardinal_neighbours(cube)
-    {lava_neighs, free_neighs} = Enum.split_with(neighs, &Map.has_key?(lookup_map, &1))
-    free_neighs = clamp_neighs(free_neighs, minmax)
-    {lava_neighs, free_neighs}
-  end
-
-  defp clamp_neighs(cubes, minmax) do
-    Enum.filter(cubes, &in_boundary(&1, minmax))
+    path_start
+    |> Grid.bfs_reachable(free_neighs)
+    |> Map.keys()
+    |> Enum.map(fn cube -> cube |> cardinal_neighbours() |> Enum.count(&Map.has_key?(lookup_map, &1)) end)
+    |> Enum.sum()
   end
 
   defp in_boundary({x, y, z}, {{xl, yl, zl}, {xh, yh, zh}}) do

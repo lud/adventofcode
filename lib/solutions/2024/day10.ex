@@ -13,13 +13,13 @@ defmodule AdventOfCode.Solutions.Y24.Day10 do
   end
 
   def part_one(grid) do
-    for h <- heads(grid), s <- summits(grid), reduce: 0 do
-      acc ->
-        case Grid.bfs_path(grid, h, s, &uphill_neighbors/2) do
-          {:error, :no_path} -> acc
-          {:ok, _} -> acc + 1
-        end
-    end
+    heads(grid)
+    |> Enum.map(fn h ->
+      h
+      |> Grid.bfs_reachable(&uphill_neighbors(&1, grid))
+      |> Enum.count(fn {_, dist} -> dist == 9 end)
+    end)
+    |> Enum.sum()
   end
 
   defp heads(grid), do: keys_for_altitude(grid, 0)

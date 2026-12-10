@@ -146,24 +146,18 @@ defmodule AdventOfCode.Solutions.Y19.Day15 do
     grid
   end
 
-  def print_grid_flood(grid) do
-    IO.puts(IO.ANSI.clear())
-    IO.puts(IO.ANSI.cursor(0, 0))
+  def part_two(cpu) do
+    {:ok, state(grid: grid, oxygen_pos: oxy_pos)} = explore_all_map(cpu)
 
-    Grid.print(grid, fn
-      :robot -> "Ö/"
-      nil -> "  "
-      {:wall, _} -> [IO.ANSI.inverse(), "  ", IO.ANSI.inverse_off()]
-      {:free, true} -> [IO.ANSI.blue_background(), "~~", IO.ANSI.default_background()]
-      {:free, false} -> ".."
-      {:tank, true} -> [IO.ANSI.blue_background(), "[]", IO.ANSI.default_background()]
+    oxy_pos
+    |> Grid.bfs_reachable(fn xy ->
+      xy |> Grid.cardinal4() |> Enum.filter(&match?({:free, _}, Map.get(grid, &1)))
     end)
-
-    Process.sleep(10)
-    grid
+    |> Map.values()
+    |> Enum.max()
   end
 
-  def part_two(cpu) do
+    def part_two_old(cpu) do
     {:ok, state(grid: grid, oxygen_pos: oxy_pos)} = explore_all_map(cpu)
 
     # The "fringe" is the list of new coordinates where oxygen just flooded

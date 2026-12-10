@@ -30,7 +30,7 @@ defmodule AdventOfCode.Solutions.Y24.Day12 do
             {regions, rest_grid}
 
           {:ok, _} ->
-            {region, rest_grid} = take_region(rest_grid, tag, [pos])
+            {region, rest_grid} = take_region(rest_grid, tag, pos)
             {[region | regions], rest_grid}
         end
       end)
@@ -40,18 +40,13 @@ defmodule AdventOfCode.Solutions.Y24.Day12 do
     regions
   end
 
-  defp take_region(mut_grid, tag, open, closed \\ [])
+  defp take_region(mut_grid, tag, pos) do
+    region =
+      pos
+      |> Grid.bfs_reachable(fn xy -> xy |> Grid.cardinal4() |> Enum.filter(&(Map.get(mut_grid, &1) == tag)) end)
+      |> Map.new(fn {xy, _} -> {xy, tag} end)
 
-  defp take_region(mut_grid, tag, [pos | open], closed) do
-    neighs = pos |> Grid.cardinal4() |> Enum.filter(fn xy -> xy not in closed && Map.get(mut_grid, xy) == tag end)
-    take_region(mut_grid, tag, neighs ++ open, [pos | closed])
-  end
-
-  defp take_region(mut_grid, tag, [], closed) do
-    region = Map.new(closed, &{&1, tag})
-
-    mut_grid = Map.drop(mut_grid, closed)
-    {region, mut_grid}
+    {region, Map.drop(mut_grid, Map.keys(region))}
   end
 
   defp cost_p1(region) do

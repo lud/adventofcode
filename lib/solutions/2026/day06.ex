@@ -1,4 +1,5 @@
 defmodule AdventOfCode.Solutions.Y26.Day06 do
+  alias AdventOfCode.Grid
   alias AoC.Input
 
   def parse(input, _part) do
@@ -136,51 +137,9 @@ defmodule AdventOfCode.Solutions.Y26.Day06 do
     build_index_from_north(index, Map.drop(mesh_rest, Map.keys(index)))
   end
 
-  # returns a lst
   defp follow_border(origin, target, mesh) do
-    follow_border(%{origin => {:root, 0}}, target, mesh, %{origin => {:root, 0}})
-  end
-
-  defp follow_border(opens, target, mesh, closed) when map_size(opens) > 0 do
-    candidates =
-      opens
-      |> Enum.flat_map(fn
-        {open_id, {_, dist}} ->
-          mesh
-          |> Map.fetch!(open_id)
-          |> Enum.filter(&(not Map.has_key?(closed, &1)))
-          |> case do
-            [] -> []
-            ids -> [Map.new(ids, fn next_id -> {next_id, {open_id, dist + 1}} end)]
-          end
-      end)
-      |> Enum.reduce(%{}, fn map1, map2 ->
-        # duplicate opens are backtrackigs and diverting from our border, we
-        # don't care, we just have to keep lowest value to protect east distance
-        Map.merge(map1, map2, fn _, {_, _} = a, {_, _} = b -> if a <= b, do: a, else: b end)
-      end)
-
-    # first time we encounter an ID is always the best path so opens is just
-    # "unseen yet" and closed is added "unseen yet" too
-    opens = Map.filter(candidates, fn {k, _} -> not Map.has_key?(closed, k) end)
-    closed = Map.merge(closed, candidates, fn _, a, _ -> a end)
-
-    follow_border(opens, target, mesh, closed)
-  end
-
-  defp follow_border(opens, target, _, closed) when opens == %{} do
-    Stream.unfold(
-      target,
-      fn
-        :root ->
-          nil
-
-        id ->
-          {prev, dist} = Map.fetch!(closed, id)
-          {{id, dist}, prev}
-      end
-    )
-    |> Enum.reverse()
+    {:ok, path} = Grid.bfs_path(origin, target, &Map.fetch!(mesh, &1))
+    Enum.with_index(path)
   end
 
   defp all_rotations(index) do

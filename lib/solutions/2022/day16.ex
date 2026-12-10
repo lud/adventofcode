@@ -1,4 +1,5 @@
 defmodule AdventOfCode.Solutions.Y22.Day16 do
+  alias AdventOfCode.Grid
   alias AoC.Input
 
   @type input_path :: binary
@@ -94,7 +95,7 @@ defmodule AdventOfCode.Solutions.Y22.Day16 do
 
       list ->
         Enum.flat_map(list, fn {k, {rate, :closed}} ->
-          {cost_to_move, _} = Map.fetch!(path_map, {pos, k})
+          cost_to_move = Map.fetch!(path_map, {pos, k})
           cost_to_open = 1
           new_minute = minute + cost_to_move + cost_to_open
 
@@ -128,38 +129,9 @@ defmodule AdventOfCode.Solutions.Y22.Day16 do
   end
 
   defp compute_paths(map) do
-    keys = Map.keys(map)
-
-    for from <- keys, to <- keys, from != to, reduce: %{} do
-      acc -> Map.put(acc, {from, to}, get_path(map, from, to))
+    for from <- Map.keys(map), {to, dist} <- Grid.bfs_reachable(from, &Map.fetch!(map, &1)), from != to, into: %{} do
+      {{from, to}, dist}
     end
-  end
-
-  defp get_path(map, from, to) do
-    inits = Enum.map(map[from], &[&1, from])
-    get_path_bfs(map, to, inits)
-  end
-
-  defp get_path_bfs(map, to, paths) do
-    found =
-      Enum.find(paths, fn
-        [^to | _] -> true
-        _ -> false
-      end)
-
-    case found do
-      nil ->
-        new_paths = Enum.flat_map(paths, fn prefix -> get_next_bfs(map, prefix) end)
-        get_path_bfs(map, to, new_paths)
-
-      _ ->
-        {_cost = length(found) - 1, :lists.reverse(found)}
-    end
-  end
-
-  defp get_next_bfs(map, [from | prefix]) do
-    nexts = Map.fetch!(map, from) |> Enum.filter(&(&1 not in prefix))
-    Enum.map(nexts, &[&1, from | prefix])
   end
 
   def part_two(data) do
@@ -278,7 +250,7 @@ defmodule AdventOfCode.Solutions.Y22.Day16 do
   end
 
   defp maybe_open_valve(valve_map, path_map, room, rate, pos, minute, pressure) do
-    {cost_to_move, _} = Map.fetch!(path_map, {pos, room})
+    cost_to_move = Map.fetch!(path_map, {pos, room})
     cost_to_open = 1
 
     new_minute = minute + cost_to_move + cost_to_open

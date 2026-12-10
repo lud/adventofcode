@@ -28,7 +28,7 @@ defmodule AdventOfCode.Solutions.Y24.Day18 do
   end
 
   defp get_cost(grid, start, target, coord_range) do
-    Grid.bfs_path(grid, start, target, fn xy, grid ->
+    Grid.bfs_distance(start, target, fn xy ->
       xy
       |> Grid.cardinal4()
       |> Enum.filter(&(in_range(&1, coord_range) && :error == Map.fetch(grid, &1)))
