@@ -28,11 +28,14 @@ defmodule AdventOfCode.Grid do
             {:ok, v} ->
               {x + 1, [{{x, y}, v} | row], meta}
 
+            {:ok, v, update_meta} when is_function(update_meta, 1) ->
+              {x + 1, [{{x, y}, v} | row], update_meta.(meta)}
+
             {:ok, v, add_meta} ->
               {x + 1, [{{x, y}, v} | row], Map.merge(meta, Map.new(add_meta))}
 
             other ->
-              raise "Invalid return value from parser function in AdventOfCode.Grid.parse_lines/2, expected {:ok, value} or :ignore, got: #{inspect(other)}"
+              raise "Invalid return value from parser function in AdventOfCode.Grid.parse_lines/2, expected {:ok, value}, {:ok, value, meta}, {:ok, value, update_fun} or :ignore, got: #{inspect(other)}"
           end
       end
 

@@ -12,7 +12,6 @@ defmodule AdventOfCode.Solutions.Y26.Day10Test do
     apply(Solution, part, [problem])
   end
 
-  @tag :skip
   test "part one example" do
     input = ~S"""
     ###################
@@ -83,11 +82,11 @@ defmodule AdventOfCode.Solutions.Y26.Day10Test do
     assert 48_384 == solve(input, :part_one)
   end
 
-  # @part_one_solution CHANGE_ME
-  #
-  # test "part one solution" do
-  #   assert {:ok, @part_one_solution} == AoC.run(2026, 10, :part_one)
-  # end
+  @part_one_solution 39_510_761_472
+
+  test "part one solution" do
+    assert {:ok, @part_one_solution} == AoC.run(2026, 10, :part_one)
+  end
 
   # test "part two example" do
   #   input = ~S"""

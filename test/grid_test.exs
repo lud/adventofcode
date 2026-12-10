@@ -28,6 +28,27 @@ defmodule AdventOfCode.GridTest do
     fn node -> Map.get(edges, node, []) end
   end
 
+  describe "parse_lines" do
+    test "merges a keyword list returned by the parser into the meta" do
+      assert {_, _, %{start: {1, 0}}} =
+               Grid.parse_lines([".S."], fn
+                 xy, ?S -> {:ok, :floor, start: xy}
+                 _, ?. -> {:ok, :floor}
+               end)
+    end
+
+    test "applies a function returned by the parser to the meta" do
+      assert {grid, _, %{bots: bots}} =
+               Grid.parse_lines(["@.", ".@"], fn
+                 xy, ?@ -> {:ok, :floor, &Map.update(&1, :bots, [xy], fn bots -> [xy | bots] end)}
+                 _, ?. -> {:ok, :floor}
+               end)
+
+      assert [{0, 0}, {1, 1}] = Enum.sort(bots)
+      assert %{{0, 0} => :floor, {1, 0} => :floor, {0, 1} => :floor, {1, 1} => :floor} == grid
+    end
+  end
+
   describe "bfs_path" do
     test "returns the shortest path from start to target, both included" do
       grid = maze()
