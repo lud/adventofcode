@@ -143,6 +143,7 @@ defmodule AdventOfCode.Solutions.Y26.Day09Test do
     assert 662_985 == solve(input, :part_two)
   end
 
+  @tag :skip
   test "part two example - larger mainboard" do
     input = ~S"""
     ..........

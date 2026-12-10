@@ -23,7 +23,6 @@ defmodule AdventOfCode.Solutions.Y26.Day08 do
   end
 
   defp loop(string, start, len, step) do
-    IO.puts("step #{step}: #{String.slice(string, 0..400)}")
     string = expand(string, step)
     # for(<<chunk::size(5)-binary <- string>>, do: chunk) |> dbg()
 
