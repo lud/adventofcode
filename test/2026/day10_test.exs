@@ -405,9 +405,9 @@ defmodule AdventOfCode.Solutions.Y26.Day10Test do
            """) == Enum.sort(bots)
   end
 
-  # @part_two_solution CHANGE_ME
-  #
-  # test "part two solution" do
-  #   assert {:ok, @part_two_solution} == AoC.run(2026, 10, :part_two)
-  # end
+  @part_two_solution 951_962_700
+
+  test "part two solution" do
+    assert {:ok, @part_two_solution} == AoC.run(2026, 10, :part_two)
+  end
 end

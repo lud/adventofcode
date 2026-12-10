@@ -24,24 +24,50 @@ defmodule AdventOfCode.Solutions.Y26.Day10 do
   end
 
   def part_one(problem) do
-    problem
-    |> Enum.map(fn {grid, bots_xys} ->
+    solve(problem, fn {grid, bots_xys} ->
       Enum.reduce(bots_xys, 0, fn bot_xy, sum ->
         shelter_xy = find_shelter(grid, bot_xy)
 
-        {:ok, distance} =
-          Grid.bfs_distance(bot_xy, shelter_xy, fn xy ->
-            xy
-            |> Grid.cardinal4()
-            |> Enum.filter(fn nxy ->
-              cell = Map.get(grid, nxy)
-              cell == :path or cell == :shelter
-            end)
-          end)
+        {:ok, distance} = Grid.bfs_distance(bot_xy, shelter_xy, fn xy -> cell_neighbors(xy, grid) end)
 
         sum + distance
       end)
     end)
+  end
+
+  defp cell_neighbors(xy, grid) do
+    xy
+    |> Grid.cardinal4()
+    |> Enum.filter(fn nxy ->
+      cell = Map.get(grid, nxy)
+      cell == :path or cell == :shelter
+    end)
+  end
+
+  def part_two(problem) do
+    solve(problem, fn {grid, bots_xys} ->
+      bots_xys |> dbg()
+      shelters_xys = Enum.map(bots_xys, &find_shelter(grid, &1))
+
+      # maps of distance to shelter
+      dist_maps = Enum.map(shelters_xys, fn xy -> Grid.bfs_reachable(xy, &cell_neighbors(&1, grid)) end)
+
+      get_neighs = fn bots ->
+        Enum.map(Grid.directions(4), &{broadcast(grid, bots, &1), 1})
+      end
+
+      heuristic = fn bots_xys ->
+        Enum.max(Enum.zip_with(bots_xys, dist_maps, fn bot_xy, ditst_map -> Map.fetch!(ditst_map, bot_xy) end))
+      end
+
+      {:ok, count} = Grid.astar(_start_position = bots_xys, _target_position = shelters_xys, get_neighs, heuristic)
+      count
+    end)
+  end
+
+  defp solve(problem, sum_fun) do
+    problem
+    |> Enum.map(sum_fun)
     |> Enum.product()
   end
 
@@ -69,8 +95,4 @@ defmodule AdventOfCode.Solutions.Y26.Day10 do
       if Map.has_key?(grid, next_xy), do: next_xy, else: xy
     end)
   end
-
-  # def part_two(problem) do
-  #   problem
-  # end
 end
