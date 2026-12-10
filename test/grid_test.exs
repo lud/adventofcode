@@ -138,4 +138,26 @@ defmodule AdventOfCode.GridTest do
       assert {:error, :no_path} = Grid.dijkstra(:a, :z, weighted(%{a: [b: 1], b: [a: 1]}))
     end
   end
+
+  describe "astar" do
+    test "finds the cheapest path when the heuristic underestimates" do
+      neighs = weighted(%{a: [b: 10, c: 1], c: [d: 1], d: [b: 1]})
+      heuristic = fn node -> Map.fetch!(%{a: 3, b: 0, c: 2, d: 1}, node) end
+      assert {:ok, 3} = Grid.astar(:a, :b, neighs, heuristic)
+    end
+
+    test "explores the node with the lowest estimate first" do
+      neighs = weighted(%{a: [b: 1, c: 1], b: [t1: 1], c: [t2: 1]})
+      heuristic = fn node -> Map.fetch!(%{a: 2, b: 100, c: 1, t1: 0, t2: 0}, node) end
+      target = fn node -> send(self(), {:visited, node}) && node in [:t1, :t2] end
+
+      assert {:ok, 2} = Grid.astar(:a, target, neighs, heuristic)
+      refute_received {:visited, :b}
+    end
+
+    test "returns an error when the target cannot be reached" do
+      neighs = weighted(%{a: [b: 1], b: [a: 1]})
+      assert {:error, :no_path} = Grid.astar(:a, :z, neighs, fn _ -> 0 end)
+    end
+  end
 end

@@ -63,6 +63,13 @@ defmodule AdventOfCode.Solutions.Y26.Day10 do
     {:shelter, shelter_xy} -> shelter_xy
   end
 
+  def broadcast(grid, bots, direction) do
+    Enum.map(bots, fn xy ->
+      next_xy = Grid.translate(xy, direction)
+      if Map.has_key?(grid, next_xy), do: next_xy, else: xy
+    end)
+  end
+
   # def part_two(problem) do
   #   problem
   # end

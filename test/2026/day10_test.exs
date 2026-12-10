@@ -88,7 +88,6 @@ defmodule AdventOfCode.Solutions.Y26.Day10Test do
     assert {:ok, @part_one_solution} == AoC.run(2026, 10, :part_one)
   end
 
-  @tag :skip
   test "part two example" do
     input = ~S"""
     ###################
@@ -137,18 +136,12 @@ defmodule AdventOfCode.Solutions.Y26.Day10Test do
   end
 
   defp bots(text) do
-    text
-    |> parse_region()
-    |> sorted_bots()
-  end
-
-  defp sorted_bots({_grid, bots}) do
+    {_grid, bots} = parse_region(text)
     Enum.sort(bots)
   end
 
-  @tag :skip
   test "part two example - broadcast" do
-    region =
+    {grid, bots} =
       parse_region(~S"""
       ###################
       #@#...#@....#@....#
@@ -159,7 +152,7 @@ defmodule AdventOfCode.Solutions.Y26.Day10Test do
       ###################
       """)
 
-    region = Solution.broadcast(region, :e)
+    bots = Solution.broadcast(grid, bots, :e)
 
     assert bots(~S"""
            ###################
@@ -169,9 +162,9 @@ defmodule AdventOfCode.Solutions.Y26.Day10Test do
            #.#####.#.#.#.#.#.#
            #....S#...#S#...#S#
            ###################
-           """) == sorted_bots(region)
+           """) == Enum.sort(bots)
 
-    region = Solution.broadcast(region, :e)
+    bots = Solution.broadcast(grid, bots, :e)
 
     assert bots(~S"""
            ###################
@@ -181,9 +174,9 @@ defmodule AdventOfCode.Solutions.Y26.Day10Test do
            #.#####.#.#.#.#.#.#
            #....S#...#S#...#S#
            ###################
-           """) == sorted_bots(region)
+           """) == Enum.sort(bots)
 
-    region = Solution.broadcast(region, :e)
+    bots = Solution.broadcast(grid, bots, :e)
 
     assert bots(~S"""
            ###################
@@ -193,9 +186,9 @@ defmodule AdventOfCode.Solutions.Y26.Day10Test do
            #.#####.#.#.#.#.#.#
            #....S#...#S#...#S#
            ###################
-           """) == sorted_bots(region)
+           """) == Enum.sort(bots)
 
-    region = Solution.broadcast(region, :e)
+    bots = Solution.broadcast(grid, bots, :e)
 
     assert bots(~S"""
            ###################
@@ -205,9 +198,9 @@ defmodule AdventOfCode.Solutions.Y26.Day10Test do
            #.#####.#.#.#.#.#.#
            #....S#...#S#...#S#
            ###################
-           """) == sorted_bots(region)
+           """) == Enum.sort(bots)
 
-    region = Solution.broadcast(region, :s)
+    bots = Solution.broadcast(grid, bots, :s)
 
     assert bots(~S"""
            ###################
@@ -217,9 +210,9 @@ defmodule AdventOfCode.Solutions.Y26.Day10Test do
            #.#####.#.#.#.#.#.#
            #....S#...#S#...#S#
            ###################
-           """) == sorted_bots(region)
+           """) == Enum.sort(bots)
 
-    region = Solution.broadcast(region, :w)
+    bots = Solution.broadcast(grid, bots, :w)
 
     assert bots(~S"""
            ###################
@@ -229,9 +222,9 @@ defmodule AdventOfCode.Solutions.Y26.Day10Test do
            #.#####.#.#.#.#.#.#
            #....S#...#S#...#S#
            ###################
-           """) == sorted_bots(region)
+           """) == Enum.sort(bots)
 
-    region = Solution.broadcast(region, :w)
+    bots = Solution.broadcast(grid, bots, :w)
 
     assert bots(~S"""
            ###################
@@ -241,9 +234,9 @@ defmodule AdventOfCode.Solutions.Y26.Day10Test do
            #.#####.#.#.#.#.#.#
            #....S#...#S#...#S#
            ###################
-           """) == sorted_bots(region)
+           """) == Enum.sort(bots)
 
-    region = Solution.broadcast(region, :w)
+    bots = Solution.broadcast(grid, bots, :w)
 
     assert bots(~S"""
            ###################
@@ -253,9 +246,9 @@ defmodule AdventOfCode.Solutions.Y26.Day10Test do
            #.#####.#.#.#.#.#.#
            #....S#...#S#...#S#
            ###################
-           """) == sorted_bots(region)
+           """) == Enum.sort(bots)
 
-    region = Solution.broadcast(region, :w)
+    bots = Solution.broadcast(grid, bots, :w)
 
     assert bots(~S"""
            ###################
@@ -265,9 +258,9 @@ defmodule AdventOfCode.Solutions.Y26.Day10Test do
            #.#####.#.#.#.#.#.#
            #....S#...#S#...#S#
            ###################
-           """) == sorted_bots(region)
+           """) == Enum.sort(bots)
 
-    region = Solution.broadcast(region, :s)
+    bots = Solution.broadcast(grid, bots, :s)
 
     assert bots(~S"""
            ###################
@@ -277,9 +270,9 @@ defmodule AdventOfCode.Solutions.Y26.Day10Test do
            #.#####.#.#.#.#.#.#
            #....S#...#S#...#S#
            ###################
-           """) == sorted_bots(region)
+           """) == Enum.sort(bots)
 
-    region = Solution.broadcast(region, :s)
+    bots = Solution.broadcast(grid, bots, :s)
 
     assert bots(~S"""
            ###################
@@ -289,9 +282,9 @@ defmodule AdventOfCode.Solutions.Y26.Day10Test do
            #@#####.#.#@#.#.#.#
            #....S#...#S#...#S#
            ###################
-           """) == sorted_bots(region)
+           """) == Enum.sort(bots)
 
-    region = Solution.broadcast(region, :s)
+    bots = Solution.broadcast(grid, bots, :s)
 
     assert bots(~S"""
            ###################
@@ -301,9 +294,9 @@ defmodule AdventOfCode.Solutions.Y26.Day10Test do
            #.#####.#.#.#@#.#.#
            #@...S#...#@#...#S#
            ###################
-           """) == sorted_bots(region)
+           """) == Enum.sort(bots)
 
-    region = Solution.broadcast(region, :s)
+    bots = Solution.broadcast(grid, bots, :s)
 
     assert bots(~S"""
            ###################
@@ -313,9 +306,9 @@ defmodule AdventOfCode.Solutions.Y26.Day10Test do
            #.#####.#.#.#.#.#.#
            #@...S#...#@#@..#S#
            ###################
-           """) == sorted_bots(region)
+           """) == Enum.sort(bots)
 
-    region = Solution.broadcast(region, :e)
+    bots = Solution.broadcast(grid, bots, :e)
 
     assert bots(~S"""
            ###################
@@ -325,9 +318,9 @@ defmodule AdventOfCode.Solutions.Y26.Day10Test do
            #.#####.#.#.#.#.#.#
            #.@..S#...#@#.@.#S#
            ###################
-           """) == sorted_bots(region)
+           """) == Enum.sort(bots)
 
-    region = Solution.broadcast(region, :e)
+    bots = Solution.broadcast(grid, bots, :e)
 
     assert bots(~S"""
            ###################
@@ -337,9 +330,9 @@ defmodule AdventOfCode.Solutions.Y26.Day10Test do
            #.#####.#.#.#.#.#.#
            #..@.S#...#@#..@#S#
            ###################
-           """) == sorted_bots(region)
+           """) == Enum.sort(bots)
 
-    region = Solution.broadcast(region, :n)
+    bots = Solution.broadcast(grid, bots, :n)
 
     assert bots(~S"""
            ###################
@@ -349,9 +342,9 @@ defmodule AdventOfCode.Solutions.Y26.Day10Test do
            #.#####.#.#@#.#@#.#
            #..@.S#...#S#...#S#
            ###################
-           """) == sorted_bots(region)
+           """) == Enum.sort(bots)
 
-    region = Solution.broadcast(region, :n)
+    bots = Solution.broadcast(grid, bots, :n)
 
     assert bots(~S"""
            ###################
@@ -361,9 +354,9 @@ defmodule AdventOfCode.Solutions.Y26.Day10Test do
            #.#####.#.#.#.#.#.#
            #..@.S#...#S#...#S#
            ###################
-           """) == sorted_bots(region)
+           """) == Enum.sort(bots)
 
-    region = Solution.broadcast(region, :e)
+    bots = Solution.broadcast(grid, bots, :e)
 
     assert bots(~S"""
            ###################
@@ -373,9 +366,9 @@ defmodule AdventOfCode.Solutions.Y26.Day10Test do
            #.#####.#.#.#.#.#.#
            #...@S#...#S#...#S#
            ###################
-           """) == sorted_bots(region)
+           """) == Enum.sort(bots)
 
-    region = Solution.broadcast(region, :e)
+    bots = Solution.broadcast(grid, bots, :e)
 
     assert bots(~S"""
            ###################
@@ -385,9 +378,9 @@ defmodule AdventOfCode.Solutions.Y26.Day10Test do
            #.#####.#.#.#.#.#.#
            #....@#...#S#...#S#
            ###################
-           """) == sorted_bots(region)
+           """) == Enum.sort(bots)
 
-    region = Solution.broadcast(region, :s)
+    bots = Solution.broadcast(grid, bots, :s)
 
     assert bots(~S"""
            ###################
@@ -397,9 +390,9 @@ defmodule AdventOfCode.Solutions.Y26.Day10Test do
            #.#####.#.#@#.#.#@#
            #....@#...#S#...#S#
            ###################
-           """) == sorted_bots(region)
+           """) == Enum.sort(bots)
 
-    region = Solution.broadcast(region, :s)
+    bots = Solution.broadcast(grid, bots, :s)
 
     assert bots(~S"""
            ###################
@@ -409,7 +402,7 @@ defmodule AdventOfCode.Solutions.Y26.Day10Test do
            #.#####.#.#.#.#.#.#
            #....@#...#@#...#@#
            ###################
-           """) == sorted_bots(region)
+           """) == Enum.sort(bots)
   end
 
   # @part_two_solution CHANGE_ME

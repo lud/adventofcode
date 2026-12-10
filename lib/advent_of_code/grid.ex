@@ -190,18 +190,24 @@ defmodule AdventOfCode.Grid do
   end
 
   def dijkstra(start, target, get_neighs) do
-    dijkstra_loop(:gb_sets.singleton({0, start}), target_fun(target), get_neighs, %{start => 0})
+    astar(start, target, get_neighs, fn _ -> 0 end)
   end
 
-  defp dijkstra_loop(open, target?, get_neighs, best) do
+  def astar(start, target, get_neighs, heuristic) do
+    open = :gb_sets.singleton({heuristic.(start), 0, start})
+    astar_loop(open, {target_fun(target), get_neighs, heuristic}, %{start => 0})
+  end
+
+  defp astar_loop(open, {target?, get_neighs, heuristic} = ctx, best) do
     if :gb_sets.is_empty(open) do
       {:error, :no_path}
     else
-      {{cost, node}, open} = :gb_sets.take_smallest(open)
+      {{_estimate, neg_cost, node}, open} = :gb_sets.take_smallest(open)
+      cost = -neg_cost
 
       cond do
         cost > Map.fetch!(best, node) ->
-          dijkstra_loop(open, target?, get_neighs, best)
+          astar_loop(open, ctx, best)
 
         target?.(node) ->
           {:ok, cost}
@@ -212,12 +218,16 @@ defmodule AdventOfCode.Grid do
               neigh_cost = cost + step_cost
 
               case best do
-                %{^neigh => known} when known <= neigh_cost -> acc
-                _ -> {:gb_sets.add({neigh_cost, neigh}, open), Map.put(best, neigh, neigh_cost)}
+                %{^neigh => known} when known <= neigh_cost ->
+                  acc
+
+                _ ->
+                  open = :gb_sets.add({neigh_cost + heuristic.(neigh), -neigh_cost, neigh}, open)
+                  {open, Map.put(best, neigh, neigh_cost)}
               end
             end)
 
-          dijkstra_loop(open, target?, get_neighs, best)
+          astar_loop(open, ctx, best)
       end
     end
   end
