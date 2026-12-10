@@ -94,6 +94,7 @@ defmodule AdventOfCode.Solutions.Y22.Day12 do
       |> Enum.filter(&Map.has_key?(map, &1))
       |> Enum.reduce({new_open, map}, fn xy, {new_open, map} ->
         %{cost: neigh_cost} = neigh = Map.fetch!(map, xy)
+        neigh_cost |> dbg()
 
         if access_check.(cell, neigh) do
           {add?, new_neigh} =

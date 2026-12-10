@@ -20,7 +20,6 @@ defmodule AdventOfCode.Solutions.Y26.Day08Test do
     """
 
     assert "dceacbed" == solve(input, :part_one)
-
   end
 
   @part_one_solution "sdpbwhcbpghcssbw"

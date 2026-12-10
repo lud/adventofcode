@@ -99,7 +99,7 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
   end
 
   def part_two(grid) do
-    IO.warn "part two is being rewritten with edge-state propagation, see @moduledoc"
+    IO.warn("part two is being rewritten with edge-state propagation, see @moduledoc")
 
     grid = fill_grid(grid)
     # start with dots that have the most already set neighbors (sorted asc by
