@@ -157,7 +157,7 @@ defmodule AdventOfCode.Solutions.Y19.Day15 do
     |> Enum.max()
   end
 
-    def part_two_old(cpu) do
+  def part_two_old(cpu) do
     {:ok, state(grid: grid, oxygen_pos: oxy_pos)} = explore_all_map(cpu)
 
     # The "fringe" is the list of new coordinates where oxygen just flooded
