@@ -80,8 +80,8 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
   is left and that the board is a single loop, then compute the price.
   """
 
-  alias AoC.Input
   alias AdventOfCode.Grid
+  alias AoC.Input
 
   def parse(input, _part) do
     {grid, _, _} =
@@ -162,36 +162,7 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
 
   defp fill_grid2(grid, xys, clusters, seeds) do
     {neighs, {grid, clusters}} =
-      Enum.flat_map_reduce(xys, {grid, clusters}, fn xy, {grid, clusters} ->
-        "." = Map.fetch!(grid, xy)
-
-        case candidates(grid, clusters, xy) do
-          [] ->
-            throw(:impossible)
-
-          [_, _ | _] ->
-            {[], {grid, clusters}}
-
-          [{tile, neigh1, neigh2}] ->
-            grid = Map.put(grid, xy, tile)
-
-            case update_clusters(clusters, xy, tile, neigh1, neigh2) do
-              {:ok, new_clusters} ->
-                old_ends = Enum.reject([other_end(clusters, neigh1), other_end(clusters, neigh2)], &is_nil/1)
-                {Enum.flat_map([xy | old_ends], &Grid.cardinal4/1), {grid, new_clusters}}
-
-              :impossible ->
-                throw(:impossible)
-
-              :total_loop ->
-                if Enum.any?(grid, fn {_, v} -> v == "." end) do
-                  throw(:impossible)
-                else
-                  {[], {grid, %{}}}
-                end
-            end
-        end
-      end)
+      Enum.flat_map_reduce(xys, {grid, clusters}, &fill_cell/2)
 
     neighs = neighs |> Enum.uniq() |> Enum.filter(&(Map.get(grid, &1) == "."))
 
@@ -201,6 +172,37 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
     end
   catch
     :impossible -> :impossible
+  end
+
+  defp fill_cell(xy, {grid, clusters}) do
+    "." = Map.fetch!(grid, xy)
+
+    case candidates(grid, clusters, xy) do
+      [] ->
+        throw(:impossible)
+
+      [_, _ | _] ->
+        {[], {grid, clusters}}
+
+      [{tile, neigh1, neigh2}] ->
+        grid = Map.put(grid, xy, tile)
+
+        case update_clusters(clusters, xy, tile, neigh1, neigh2) do
+          {:ok, new_clusters} ->
+            old_ends = Enum.reject([other_end(clusters, neigh1), other_end(clusters, neigh2)], &is_nil/1)
+            {Enum.flat_map([xy | old_ends], &Grid.cardinal4/1), {grid, new_clusters}}
+
+          :impossible ->
+            throw(:impossible)
+
+          :total_loop ->
+            if Enum.any?(grid, fn {_, v} -> v == "." end) do
+              throw(:impossible)
+            else
+              {[], {grid, %{}}}
+            end
+        end
+    end
   end
 
   defp candidates(grid, clusters, xy) do

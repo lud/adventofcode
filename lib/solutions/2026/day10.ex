@@ -1,6 +1,6 @@
 defmodule AdventOfCode.Solutions.Y26.Day10 do
-  alias AoC.Input
   alias AdventOfCode.Grid
+  alias AoC.Input
 
   def parse(input, _part) do
     input
