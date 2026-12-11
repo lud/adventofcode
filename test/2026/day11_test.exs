@@ -32,9 +32,9 @@ defmodule AdventOfCode.Solutions.Y26.Day11Test do
   end
 
   test "part one example - instruction" do
-    instruction1 = Solution.parse_instruction("acc = acc + -3") |> dbg()
-    instruction2 = Solution.parse_instruction("acc = 93 - acc") |> dbg()
-    instruction3 = Solution.parse_instruction("acc = acc + 10 if acc < 100") |> dbg()
+    instruction1 = Solution.parse_instruction("acc = acc + -3")
+    instruction2 = Solution.parse_instruction("acc = 93 - acc")
+    instruction3 = Solution.parse_instruction("acc = acc + 10 if acc < 100")
     assert 8 == Solution.execute(instruction1, 11)
 
     assert 85 == Solution.execute(instruction2, 8)
