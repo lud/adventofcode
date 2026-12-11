@@ -66,10 +66,6 @@ defmodule AdventOfCode.Solutions.Y26.Day11 do
   defp gt(x, n), do: max(n + 1, x)
   defp gte(x, n), do: max(n, x)
 
-  # defp possible_numbers(_, possibles) do
-  #   possibles
-  # end
-
   # - pos  = prev + n
   # - prev = pos - n
   defp backward(a..z//1, :add, n), do: (a - n)..(z - n)//1
