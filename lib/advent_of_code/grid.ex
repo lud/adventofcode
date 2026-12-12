@@ -402,6 +402,27 @@ defmodule AdventOfCode.Grid do
   end
 
   @doc """
+  Returns a map of every node reachable from `start` to its lowest total cost
+  from `start` in a weighted graph.
+
+  `get_neighs` is a 1-arity function returning a list of `{neighbor, step_cost}`
+  tuples for a node, as in `dijkstra/3`. Step costs are zero or positive. The
+  exploration runs until every reachable node is found, so the graph reachable
+  from `start` must be finite. The map includes `start` with a cost of zero.
+
+  In the following example, `:c` costs 2 through `:b` rather than 5 through the
+  direct edge, and `:d` is absent because no edge leads to it.
+
+      iex> edges = %{a: [{:b, 1}, {:c, 5}], b: [{:c, 1}], c: [], d: [{:a, 1}]}
+      iex> AdventOfCode.Grid.dijkstra_reachable(:a, &Map.fetch!(edges, &1))
+      %{a: 0, b: 1, c: 2}
+  """
+  def dijkstra_reachable(start, get_neighs) do
+    {:exhausted, best} = astar(start, fn _ -> false end, get_neighs, fn _ -> 0 end)
+    Map.new(best, fn {node, {_parent, cost}} -> {node, cost} end)
+  end
+
+  @doc """
   Returns the lowest cost from `start` to `target` in a weighted graph,
   exploring first the nodes that look closest to the target.
 
@@ -423,14 +444,14 @@ defmodule AdventOfCode.Grid do
   def astar_distance(start, target, get_neighs, heuristic) do
     case astar(start, target, get_neighs, heuristic) do
       {:found, _node, cost, _best} -> {:ok, cost}
-      :exhausted -> {:error, :no_path}
+      {:exhausted, _best} -> {:error, :no_path}
     end
   end
 
   def astar_path(start, target, get_neighs, heuristic) do
     case astar(start, target, get_neighs, heuristic) do
       {:found, node, _cost, best} -> {:ok, unwind_path(best, node, [])}
-      :exhausted -> {:error, :no_path}
+      {:exhausted, _best} -> {:error, :no_path}
     end
   end
 
@@ -441,7 +462,7 @@ defmodule AdventOfCode.Grid do
 
   defp astar_loop(open, {target?, get_neighs, _} = ctx, best) do
     if :gb_sets.is_empty(open) do
-      :exhausted
+      {:exhausted, best}
     else
       {{_estimate, neg_cost, node}, open} = :gb_sets.take_smallest(open)
       cost = -neg_cost

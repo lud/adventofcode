@@ -216,6 +216,47 @@ defmodule AdventOfCode.GridTest do
     end
   end
 
+  describe "dijkstra_reachable" do
+    test "returns the start alone with a zero cost when it has no neighbors" do
+      assert %{a: 0} == Grid.dijkstra_reachable(:a, weighted(%{}))
+    end
+
+    test "prefers a cheaper path with more steps over a direct expensive edge" do
+      neighs = weighted(%{a: [b: 10, c: 1], c: [d: 1], d: [b: 1]})
+      assert %{a: 0, b: 3, c: 1, d: 2} == Grid.dijkstra_reachable(:a, neighs)
+    end
+
+    test "excludes nodes that cannot be reached" do
+      neighs = weighted(%{a: [b: 1], b: [a: 1], c: [a: 1]})
+      assert %{a: 0, b: 1} == Grid.dijkstra_reachable(:a, neighs)
+    end
+
+    @tag timeout: 1_000
+    test "terminates on graphs with cycles, including zero cost cycles" do
+      neighs = weighted(%{a: [b: 2], b: [c: 0, a: 1], c: [b: 0, a: 3, d: 4], d: [a: 1]})
+      assert %{a: 0, b: 2, c: 2, d: 6} == Grid.dijkstra_reachable(:a, neighs)
+    end
+
+    test "equals bfs_reachable on a grid with unit costs" do
+      grid = maze()
+      neighs = maze_neighs(grid)
+      weighted_neighs = fn xy -> Enum.map(neighs.(xy), &{&1, 1}) end
+
+      assert Grid.bfs_reachable({0, 0}, neighs) == Grid.dijkstra_reachable({0, 0}, weighted_neighs)
+    end
+
+    test "gives the same costs as dijkstra for each target" do
+      neighs = weighted(%{a: [b: 4, c: 1], b: [e: 1], c: [b: 2, d: 7], d: [e: 1], e: [d: 1]})
+      reachable = Grid.dijkstra_reachable(:a, neighs)
+
+      for target <- [:b, :d, :e] do
+        assert {:ok, Map.fetch!(reachable, target)} == Grid.dijkstra(:a, target, neighs)
+      end
+
+      assert %{a: 0, b: 3, c: 1, d: 5, e: 4} == reachable
+    end
+  end
+
   describe "astar_distance" do
     test "finds the cheapest path when the heuristic underestimates" do
       neighs = weighted(%{a: [b: 10, c: 1], c: [d: 1], d: [b: 1]})

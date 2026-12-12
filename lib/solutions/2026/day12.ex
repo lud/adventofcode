@@ -94,7 +94,7 @@ defmodule AdventOfCode.Solutions.Y26.Day12 do
     # point of the total gigantic maze is the center tile on the left, and
     # exits on the center tile on the right.
 
-    get_neighs = fn xy -> Grid.neighbors4(deployed, xy) end
+
 
     # we have verified that first fully deployed root grid (size=25 in tests)
     # only links centers of sides. So now we only look those.
@@ -107,6 +107,8 @@ defmodule AdventOfCode.Solutions.Y26.Day12 do
     south_xy = {middle_coord, max_coord}
 
     entrances = [w: west_xy, e: east_xy, n: north_xy, s: south_xy]
+
+get_neighs = fn xy -> Grid.neighbors4(deployed, xy) end
 
     search = fn start, targets ->
       start
@@ -138,9 +140,12 @@ defmodule AdventOfCode.Solutions.Y26.Day12 do
     entrances = [w: west_xy, e: east_xy, n: north_xy, s: south_xy]
 
     search = fn start, targets ->
-      start |> dbg()
-      targets |> dbg()
-      raise "foo"
+
+get_neighs = fn :xy -> :foo end
+
+  start
+      |> Grid.dijkstra_reachable(get_neighs)
+      |> Map.take(targets)
     end
 
     link_entrances(entrances, search, %{})
