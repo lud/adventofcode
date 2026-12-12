@@ -51,7 +51,7 @@ defmodule AdventOfCode.Solutions.Y26.Day12 do
     costs_map =
       Map.new(
         Enum.scan(1..expansions//1, {0, level_0_costs}, fn level, {_, prev} ->
-          level_costs = {level, compute_costs_recurse({data, grid_size}, prev)}
+          level_costs = {level, compute_costs_recurse({data, grid_size}, prev, level)}
         end)
       )
       # this is just for the tests...
@@ -77,7 +77,7 @@ defmodule AdventOfCode.Solutions.Y26.Day12 do
 
   defp compute_costs_mundane({data, grid_size}) do
     Map.new(data, fn {key, {rec, mon}} ->
-      IO.puts("deploying #{key}")
+      IO.puts("deploying mundane #{key}")
       {key, compute_costs_mundane_one({rec, mon}, {data, grid_size})}
     end)
   end
@@ -107,18 +107,52 @@ defmodule AdventOfCode.Solutions.Y26.Day12 do
     south_xy = {middle_coord, max_coord}
 
     entrances = [w: west_xy, e: east_xy, n: north_xy, s: south_xy]
-    link_entrances(entrances, get_neighs, %{})
+
+    search = fn start, targets ->
+      start
+      |> Grid.bfs_reachable(get_neighs)
+      |> Map.take(targets)
+    end
+
+    link_entrances(entrances, search)
   end
 
-  defp compute_costs_recurse({data, grid_size}, prev_costs) do
-    prev_costs
+  defp compute_costs_recurse({data, grid_size}, prev_costs, level) do
+    Map.new(data, fn {key, {rec, mon}} ->
+      IO.puts("deploying recurse #{key} level #{level}")
+      {key, compute_costs_recurse_one({rec, mon}, {data, grid_size}, prev_costs)}
+    end)
   end
 
-  defp link_entrances([], _get_neighs, acc), do: acc
-  defp link_entrances([_last], _get_neighs, acc), do: acc
+  IO.warn("@todo remove assertion")
 
-  defp link_entrances([{dir_in, xy_in} | tail], get_neighs, acc) do
-    reachable_costs = Grid.bfs_reachable(xy_in, get_neighs)
+  defp compute_costs_recurse_one({rec, mon}, {data, grid_size}, prev_costs) do
+    max_coord = max_coord(grid_size)
+    middle_coord = middle_coord(grid_size)
+
+    west_xy = {0, middle_coord}
+    east_xy = {max_coord, middle_coord}
+    north_xy = {middle_coord, 0}
+    south_xy = {middle_coord, max_coord}
+
+    entrances = [w: west_xy, e: east_xy, n: north_xy, s: south_xy]
+
+    search = fn start, targets ->
+      start |> dbg()
+      targets |> dbg()
+      raise "foo"
+    end
+
+    link_entrances(entrances, search, %{})
+  end
+
+  defp link_entrances(entrances, search_fun, acc \\ %{})
+
+  defp link_entrances([], _search, acc), do: acc
+  defp link_entrances([_last], _search, acc), do: acc
+
+  defp link_entrances([{dir_in, xy_in} | tail], search, acc) do
+    reachable_costs = search.(xy_in, Enum.map(tail, fn {_dir, xy} -> xy end))
 
     acc =
       Enum.reduce(tail, acc, fn {dir_out, xy_out}, acc ->
@@ -133,7 +167,7 @@ defmodule AdventOfCode.Solutions.Y26.Day12 do
         end
       end)
 
-    link_entrances(tail, get_neighs, acc)
+    link_entrances(tail, search, acc)
   end
 
   defp middle_of_side?({x, y}, size) do
