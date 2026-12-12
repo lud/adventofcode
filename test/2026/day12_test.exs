@@ -13,7 +13,6 @@ defmodule AdventOfCode.Solutions.Y26.Day12Test do
     apply(Solution, part, [problem | args])
   end
 
-  @tag :skip
   test "part one example" do
     input = ~S"""
     Room "T":

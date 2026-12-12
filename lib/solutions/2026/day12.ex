@@ -41,6 +41,27 @@ defmodule AdventOfCode.Solutions.Y26.Day12 do
   def part_one({data, grid_size}, expansions \\ 8) do
     {init_rec, _} = Map.fetch!(data, "T")
     deployed = deploy(init_rec, {data, grid_size})
+    entrances = Enum.filter(deployed, fn {{x, _}, :p} -> x == 0 end)
+    xo = Grid.max_x(deployed)
+    # exits =
+    Enum.map(entrances, fn xy -> brute_maze(xy, xo, deployed) end)
+  end
+
+  defp brute_maze(init, xo, grid) do
+    target = fn {{x, y}, :p} ->
+      x == xo
+    end
+
+    get_neighs = fn {{x, y}, :p} ->
+      Grid.cardinal4({x, y}) |> Enum.filter(&Map.has_key?(grid, &1))
+
+    end
+
+    heuristic = fn {{x, y}, :p} ->
+      xo - x
+    end
+
+    Grid.astar(init, target, get_neighs, heuristic)
   end
 
   def deploy(rec, {data, grid_size}) do
