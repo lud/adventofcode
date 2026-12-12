@@ -78,33 +78,40 @@ defmodule AdventOfCode.Solutions.Y26.Day12 do
   defp compute_costs_mundane({data, grid_size}) do
     Map.new(data, fn {key, {rec, mon}} ->
       IO.puts("deploying #{key}")
-      deployed = deploy(rec, {data, grid_size})
-      deployed_size = deployed_size(grid_size)
-      max_coord = max_coord(deployed_size)
-      middle_coord = middle_coord(deployed_size)
-
-      # The cells at any level only exit by center tiles on sides. This is by
-      # design in the puzzle. Puzzle is tailored to behave like this. Which
-      # means next cells is only entered by the middle, and the only valid entry
-      # point of the total gigantic maze is the center tile on the left, and
-      # exits on the center tile on the right.
-
-      get_neighs = fn xy -> Grid.neighbors4(deployed, xy) end
-
-      # we have verified that first fully deployed root grid (size=25 in tests)
-      # only links centers of sides. So now we only look those.
-      #
-      # We will use the same assumption for higher levels though the code does
-      # not prove it (and never has... we just know)
-      west_xy = {0, middle_coord}
-      east_xy = {max_coord, middle_coord}
-      north_xy = {middle_coord, 0}
-      south_xy = {middle_coord, max_coord}
-
-      entrances = [w: west_xy, e: east_xy, n: north_xy, s: south_xy]
-
-      {key, link_entrances(entrances, get_neighs, %{})}
+      {key, compute_costs_mundane_one({rec, mon}, {data, grid_size})}
     end)
+  end
+
+  defp compute_costs_mundane_one({rec, mon}, {data, grid_size}) do
+    deployed = deploy(rec, {data, grid_size}, fn {_rec, mun} -> mun end)
+    deployed_size = deployed_size(grid_size)
+    max_coord = max_coord(deployed_size)
+    middle_coord = middle_coord(deployed_size)
+
+    # The cells at any level only exit by center tiles on sides. This is by
+    # design in the puzzle. Puzzle is tailored to behave like this. Which
+    # means next cells is only entered by the middle, and the only valid entry
+    # point of the total gigantic maze is the center tile on the left, and
+    # exits on the center tile on the right.
+
+    get_neighs = fn xy -> Grid.neighbors4(deployed, xy) end
+
+    # we have verified that first fully deployed root grid (size=25 in tests)
+    # only links centers of sides. So now we only look those.
+    #
+    # We will use the same assumption for higher levels though the code does
+    # not prove it (and never has... we just know)
+    west_xy = {0, middle_coord}
+    east_xy = {max_coord, middle_coord}
+    north_xy = {middle_coord, 0}
+    south_xy = {middle_coord, max_coord}
+
+    entrances = [w: west_xy, e: east_xy, n: north_xy, s: south_xy]
+    link_entrances(entrances, get_neighs, %{})
+  end
+
+  defp compute_costs_recurse({data, grid_size}, prev_costs) do
+    prev_costs
   end
 
   defp link_entrances([], _get_neighs, acc), do: acc
@@ -129,10 +136,6 @@ defmodule AdventOfCode.Solutions.Y26.Day12 do
     link_entrances(tail, get_neighs, acc)
   end
 
-  defp compute_costs_recurse({data, grid_size}, prev_costs) do
-    prev_costs
-  end
-
   defp middle_of_side?({x, y}, size) do
     max_coord = size - 1
 
@@ -143,22 +146,24 @@ defmodule AdventOfCode.Solutions.Y26.Day12 do
     end
   end
 
-  def deploy(rec, {data, grid_size}) do
+  def deploy(rec, {data, grid_size}, getter) do
     # exclusive max
     emax = grid_size - 1
 
     for x_slot <- 0..emax, y_slot <- 0..emax, reduce: %{} do
       grid ->
         id = Map.fetch!(rec, {x_slot, y_slot})
-        {_rec, mun} = Map.fetch!(data, id)
+        # returns recursive or mundane data depending on what we need
+        {rec, mun} = Map.fetch!(data, id)
+        sub_cells = getter.({rec, mun})
 
-        mun =
-          Map.new(mun, fn {{x, y}, data} ->
+        subs =
+          Map.new(sub_cells, fn {{x, y}, data} ->
             xy = {x + x_slot * grid_size, y + y_slot * grid_size}
             {xy, data}
           end)
 
-        Map.merge(grid, mun)
+        Map.merge(grid, subs)
     end
   end
 end
