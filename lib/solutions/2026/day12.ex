@@ -42,31 +42,11 @@ defmodule AdventOfCode.Solutions.Y26.Day12 do
     level_0_costs = compute_costs_mundane({data, grid_size})
 
     costs_map =
-      Map.new(
-        Enum.scan(1..expansions//1, {0, level_0_costs}, fn level, {_, prev} ->
-          level_costs = {level, compute_costs_recurse({data, grid_size}, prev, level)}
-        end)
-      )
-      # this is just for the tests...
-      |> Map.put(0, level_0_costs)
+      Enum.reduce(1..expansions//1, level_0_costs, fn _level, prev ->
+        compute_costs_recurse({data, grid_size}, prev, _level)
+      end)
 
-    if expansions == 0 do
-      solve0({data, grid_size}, level_0_costs)
-    else
-      solve_n(costs_map, expansions)
-    end
-  end
-
-  defp solve0({data, grid_size}, costs) do
-    costs
-    |> Map.fetch!("T")
-    |> Map.fetch!(:e)
-    |> Map.fetch!(:w)
-  end
-
-  defp solve_n(costs, n) do
-    costs
-    |> Map.fetch!(n)
+    costs_map
     |> Map.fetch!("T")
     |> Map.fetch!(:e)
     |> Map.fetch!(:w)
