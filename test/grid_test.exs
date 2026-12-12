@@ -30,6 +30,64 @@ defmodule AdventOfCode.GridTest do
     fn node -> Map.get(edges, node, []) end
   end
 
+  defp counting(get_neighs) do
+    fn node ->
+      send(self(), {:expanded, node})
+      get_neighs.(node)
+    end
+  end
+
+  defp expanded_nodes(acc \\ []) do
+    receive do
+      {:expanded, node} -> expanded_nodes([node | acc])
+    after
+      0 -> Enum.reverse(acc)
+    end
+  end
+
+  defp random_graph(node_count) do
+    Map.new(0..(node_count - 1), fn node ->
+      edges =
+        for _ <- 1..:rand.uniform(3), into: %{} do
+          {:rand.uniform(node_count) - 1, :rand.uniform(6) - 1}
+        end
+
+      {node, Enum.to_list(edges)}
+    end)
+  end
+
+  defp distances_to(edges, target) do
+    reversed = for {from, neighs} <- edges, {to, cost} <- neighs, do: {to, from, cost}
+
+    Enum.reduce(1..map_size(edges), %{target => 0}, fn _, dist ->
+      Enum.reduce(reversed, dist, fn {to, from, cost}, dist ->
+        case dist do
+          %{^to => d} -> Map.update(dist, from, d + cost, &min(&1, d + cost))
+          _ -> dist
+        end
+      end)
+    end)
+  end
+
+  defp random_admissible_heuristic(edges, dist) do
+    estimates =
+      Map.new(edges, fn {node, _} ->
+        case dist do
+          %{^node => d} -> {node, :rand.uniform(d + 1) - 1}
+          _ -> {node, :rand.uniform(10)}
+        end
+      end)
+
+    &Map.fetch!(estimates, &1)
+  end
+
+  defp path_cost(edges, path) do
+    path
+    |> Enum.chunk_every(2, 1, :discard)
+    |> Enum.map(fn [from, to] -> edges |> Map.fetch!(from) |> Map.new() |> Map.fetch!(to) end)
+    |> Enum.sum()
+  end
+
   describe "parse_lines" do
     test "merges a keyword list returned by the parser into the meta" do
       assert {_, _, %{start: {1, 0}}} =
@@ -178,6 +236,39 @@ defmodule AdventOfCode.GridTest do
       neighs = weighted(%{a: [b: 1], b: [a: 1]})
       assert {:error, :no_path} = Grid.astar_distance(:a, :z, neighs, fn _ -> 0 end)
     end
+
+    test "reopens an expanded node when a cheaper path to it is found" do
+      neighs = weighted(%{s: [a: 1, b: 1], a: [c: 1], b: [c: 3], c: [t: 5]})
+      heuristic = fn node -> Map.fetch!(%{s: 0, a: 6, b: 0, c: 0, t: 0}, node) end
+      assert {:ok, 7} = Grid.astar_distance(:s, :t, neighs, heuristic)
+    end
+
+    @tag timeout: 1_000
+    test "terminates on cycles of zero cost steps" do
+      neighs = weighted(%{a: [b: 0], b: [a: 0, c: 0], c: [b: 0, t: 1]})
+      assert {:ok, 1} = Grid.astar_distance(:a, :t, neighs, fn _ -> 0 end)
+    end
+
+    test "expands a node reached by two paths of equal cost only once" do
+      neighs = counting(weighted(%{a: [b: 1, c: 1], b: [d: 1], c: [d: 1], d: [t: 1]}))
+      assert {:ok, 3} = Grid.astar_distance(:a, :t, neighs, fn _ -> 0 end)
+      assert [:a, :b, :c, :d] == Enum.sort(expanded_nodes())
+    end
+
+    test "skips the outdated entry of a node whose cost was lowered before its expansion" do
+      neighs = counting(weighted(%{a: [b: 5, c: 1], c: [b: 1], b: [t: 10]}))
+      assert {:ok, 12} = Grid.astar_distance(:a, :t, neighs, fn _ -> 0 end)
+      assert [:a, :c, :b] == expanded_nodes()
+    end
+
+    test "only expands the nodes of one path on an open grid with an exact heuristic" do
+      grid = Map.new(for x <- 0..9, y <- 0..9, do: {{x, y}, :floor})
+      neighs = counting(fn xy -> Enum.map(Grid.neighbors4(grid, xy), &{&1, 1}) end)
+      heuristic = fn {x, y} -> 9 - x + (9 - y) end
+
+      assert {:ok, 18} = Grid.astar_distance({0, 0}, {9, 9}, neighs, heuristic)
+      assert 18 == length(expanded_nodes())
+    end
   end
 
   describe "astar_path" do
@@ -199,6 +290,45 @@ defmodule AdventOfCode.GridTest do
     test "returns an error when the target cannot be reached" do
       neighs = weighted(%{a: [b: 1], b: [a: 1]})
       assert {:error, :no_path} = Grid.astar_path(:a, :z, neighs, fn _ -> 0 end)
+    end
+
+    test "returns the path to the closest target matched by a predicate" do
+      neighs = weighted(%{a: [b: 2, c: 1], b: [t1: 1], c: [t2: 5]})
+      assert {:ok, [:a, :b, :t1]} = Grid.astar_path(:a, &(&1 in [:t1, :t2]), neighs, fn _ -> 0 end)
+    end
+
+    test "returns the path through a node reopened with a cheaper cost" do
+      neighs = weighted(%{s: [a: 1, b: 1], a: [c: 1], b: [c: 3], c: [t: 5]})
+      heuristic = fn node -> Map.fetch!(%{s: 0, a: 6, b: 0, c: 0, t: 0}, node) end
+      assert {:ok, [:s, :a, :c, :t]} = Grid.astar_path(:s, :t, neighs, heuristic)
+    end
+  end
+
+  describe "astar on random graphs" do
+    test "agrees with a reference shortest distance, with and without heuristic" do
+      :rand.seed(:exsss, {1, 2, 3})
+
+      for _ <- 1..300 do
+        edges = random_graph(12)
+        neighs = weighted(edges)
+        dist = distances_to(edges, 0)
+        start = :rand.uniform(12) - 1
+        heuristics = [fn _ -> 0 end, random_admissible_heuristic(edges, dist)]
+
+        for heuristic <- heuristics do
+          case dist do
+            %{^start => expected} ->
+              assert {:ok, ^expected} = Grid.astar_distance(start, 0, neighs, heuristic)
+              assert {:ok, [^start | _] = path} = Grid.astar_path(start, 0, neighs, heuristic)
+              assert 0 == List.last(path)
+              assert expected == path_cost(edges, path)
+
+            _ ->
+              assert {:error, :no_path} = Grid.astar_distance(start, 0, neighs, heuristic)
+              assert {:error, :no_path} = Grid.astar_path(start, 0, neighs, heuristic)
+          end
+        end
+      end
     end
   end
 
