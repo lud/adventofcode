@@ -43,24 +43,63 @@ defmodule AdventOfCode.Solutions.Y26.Day12 do
     deployed = deploy(init_rec, {data, grid_size})
     entrances = Enum.filter(deployed, fn {{x, _}, :p} -> x == 0 end)
     xo = Grid.max_x(deployed)
-    # exits =
-    Enum.map(entrances, fn {xy, :p} -> brute_maze(xy, xo, deployed) end)
+
+    compute_costs({data, grid_size}, 0)
   end
 
-  defp brute_maze(init, xo, grid) do
-    target = fn {x, y} ->
-      x == xo
-    end
+  defp compute_costs({data, grid_size}, 0) do
+    Enum.map(data, fn {key, {rec, mon}} ->
+      IO.puts("deploying #{key}")
+      deployed = deploy(rec, {data, grid_size})
+      deployed_size = grid_size * grid_size
+      tag = fn tag -> fn cells -> Enum.map(cells, fn {{x, y}, :p} -> {tag, {x, y}} end) end end
+      wests = tag.(:w).(Enum.filter(deployed, fn {{x, _y}, :p} -> x == 0 end))
+      easts = tag.(:e).(Enum.filter(deployed, fn {{x, _y}, :p} -> x == deployed_size - 1 end))
+      norths = tag.(:n).(Enum.filter(deployed, fn {{_x, y}, :p} -> y == 0 end))
+      souths = tag.(:s).(Enum.filter(deployed, fn {{_x, y}, :p} -> y == deployed_size - 1 end))
 
-    get_neighs = fn {x, y} ->
-      Enum.map(Grid.neighbors4(grid, {x, y}), &{&1, 1})
-    end
+      # The cells at any level only exit by center tiles on sides. This is by
+      # design in the puzzle. Puzzle is tailored to behave like this. Which
+      # means next cells is only entered by the middle, and the only valid entry
+      # point of the total gigantic maze is the center tile on the left, and
+      # exits on the center tile on the right.
 
-    heuristic = fn {x, y} ->
-      xo - x + 1
-    end
+      all = :lists.flatten([wests, easts, norths, souths])
 
-    Grid.astar_path(init, target, get_neighs, heuristic)
+      get_neighs = fn xy -> Grid.neighbors4(deployed, xy) end
+
+      # we will actuall try to enter in west and exit from west, but the result
+      # will show that the only exit is another side
+      costs =
+        for {dir_in, xy_in} = p_in <- all, {dir_out, xy_out} = p_out <- all, xy_in != xy_out, reduce: %{} do
+          costs ->
+            case Grid.bfs_distance(xy_in, xy_out, get_neighs) do
+              {:error, :no_path} ->
+                costs
+
+              {:ok, cost} ->
+                true = middle_of_side?(xy_in, deployed_size)
+                true = middle_of_side?(xy_out, deployed_size)
+                dir_cost = {dir_out, cost}
+                Map.update(costs, dir_in, [dir_cost], &[dir_cost | &1])
+            end
+        end
+
+      # xo = Grid.max_x(deployed)
+
+      # exits = Enum.map(entrances, fn {xy, :p} -> brute_maze(xy, xo, deployed) end)
+      # {key, exits}
+    end)
+  end
+
+  defp middle_of_side?({x, y}, size) do
+    max_coord = size - 1
+
+    cond do
+      x == 0 or x == size - 1 -> y == div(max_coord, 2)
+      y == 0 or y == size - 1 -> x == div(max_coord, 2)
+      true -> false
+    end
   end
 
   def deploy(rec, {data, grid_size}) do
