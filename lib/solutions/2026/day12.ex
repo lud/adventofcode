@@ -69,17 +69,27 @@ defmodule AdventOfCode.Solutions.Y26.Day12 do
       get_neighs = fn xy -> Grid.neighbors4(deployed, xy) end
 
       # we will actuall try to enter in west and exit from west, but the result
-      # will show that the only exit is another side
+      # will show that the only exit is another side.
+      #
+      # the two `middle_of_side?(xy_out, deployed_size)` filters were tested as
+      # assertions on all possible valid paths before being added in the `for`
+      # filters
       costs =
-        for {dir_in, xy_in} = p_in <- all, {dir_out, xy_out} = p_out <- all, xy_in != xy_out, reduce: %{} do
+        for {dir_in, xy_in} = p_in <- all,
+            {dir_out, xy_out} = p_out <- all,
+            xy_in != xy_out,
+            middle_of_side?(xy_in, deployed_size),
+            middle_of_side?(xy_out, deployed_size),
+            reduce: %{} do
           costs ->
             case Grid.bfs_distance(xy_in, xy_out, get_neighs) do
               {:error, :no_path} ->
                 costs
 
               {:ok, cost} ->
-                true = middle_of_side?(xy_in, deployed_size)
-                true = middle_of_side?(xy_out, deployed_size)
+                # old assertions that were actually right
+                # true = middle_of_side?(xy_in, deployed_size)
+                # true = middle_of_side?(xy_out, deployed_size)
                 dir_cost = {dir_out, cost}
                 Map.update(costs, dir_in, [dir_cost], &[dir_cost | &1])
             end
