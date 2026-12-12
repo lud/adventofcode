@@ -76,7 +76,6 @@ defmodule AdventOfCode.Solutions.Y26.Day12Test do
     """
 
     assert 40 == solve(input, :part_one, [_expansions = 0])
-    flunk("ok so far")
     assert 19_472_200 == solve(input, :part_one)
   end
 

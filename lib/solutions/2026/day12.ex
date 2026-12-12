@@ -39,24 +39,49 @@ defmodule AdventOfCode.Solutions.Y26.Day12 do
   end
 
   def part_one({data, grid_size}, expansions \\ 8) do
-    {init_rec, _} = Map.fetch!(data, "T")
-    deployed = deploy(init_rec, {data, grid_size})
-    entrances = Enum.filter(deployed, fn {{x, _}, :p} -> x == 0 end)
-    xo = Grid.max_x(deployed)
+    # Check that the "T" map middle-left entrance and middle-right exits are
+    # also "T", so it means any expansion size, the top level (and the top level
+    # only) enters from a "T" and exists from a "T"
+    {t_rec, _} = Map.fetch!(data, "T")
+    "T" = Map.fetch!(t_rec, {0, middle_coord(grid_size)})
+    "T" = Map.fetch!(t_rec, {max_coord(grid_size), middle_coord(grid_size)})
 
-    compute_costs({data, grid_size}, 0)
+    level_0_costs = compute_costs_mundane({data, grid_size})
+
+    costs_map =
+      Map.new(
+        Enum.scan(1..expansions//1, {0, level_0_costs}, fn level, {_, prev} ->
+          level_costs = {level, compute_costs_recurse({data, grid_size}, prev)}
+        end)
+      )
+      # this is just for the tests...
+      |> Map.put(0, level_0_costs)
+
+    if expansions == 0 do
+      solve0({data, grid_size}, level_0_costs)
+    else
+      raise "todo"
+    end
   end
 
-  defp compute_costs({data, grid_size}, 0) do
-    Enum.map(data, fn {key, {rec, mon}} ->
+  defp solve0({data, grid_size}, costs) do
+    costs
+    |> Map.fetch!("T")
+    |> Map.fetch!(:e)
+    |> Map.fetch!(:w)
+  end
+
+  defp deployed_size(grid_size), do: grid_size ** 2
+  defp max_coord(grid_size), do: grid_size - 1
+  defp middle_coord(grid_size), do: div(max_coord(grid_size), 2)
+
+  defp compute_costs_mundane({data, grid_size}) do
+    Map.new(data, fn {key, {rec, mon}} ->
       IO.puts("deploying #{key}")
       deployed = deploy(rec, {data, grid_size})
-      deployed_size = grid_size * grid_size
-      tag = fn tag -> fn cells -> Enum.map(cells, fn {{x, y}, :p} -> {tag, {x, y}} end) end end
-      wests = tag.(:w).(Enum.filter(deployed, fn {{x, _y}, :p} -> x == 0 end))
-      easts = tag.(:e).(Enum.filter(deployed, fn {{x, _y}, :p} -> x == deployed_size - 1 end))
-      norths = tag.(:n).(Enum.filter(deployed, fn {{_x, y}, :p} -> y == 0 end))
-      souths = tag.(:s).(Enum.filter(deployed, fn {{_x, y}, :p} -> y == deployed_size - 1 end))
+      deployed_size = deployed_size(grid_size)
+      max_coord = max_coord(deployed_size)
+      middle_coord = middle_coord(deployed_size)
 
       # The cells at any level only exit by center tiles on sides. This is by
       # design in the puzzle. Puzzle is tailored to behave like this. Which
@@ -64,42 +89,48 @@ defmodule AdventOfCode.Solutions.Y26.Day12 do
       # point of the total gigantic maze is the center tile on the left, and
       # exits on the center tile on the right.
 
-      all = :lists.flatten([wests, easts, norths, souths])
-
       get_neighs = fn xy -> Grid.neighbors4(deployed, xy) end
 
-      # we will actuall try to enter in west and exit from west, but the result
-      # will show that the only exit is another side.
+      # we have verified that first fully deployed root grid (size=25 in tests)
+      # only links centers of sides. So now we only look those.
       #
-      # the two `middle_of_side?(xy_out, deployed_size)` filters were tested as
-      # assertions on all possible valid paths before being added in the `for`
-      # filters
-      costs =
-        for {dir_in, xy_in} = p_in <- all,
-            {dir_out, xy_out} = p_out <- all,
-            xy_in != xy_out,
-            middle_of_side?(xy_in, deployed_size),
-            middle_of_side?(xy_out, deployed_size),
-            reduce: %{} do
-          costs ->
-            case Grid.bfs_distance(xy_in, xy_out, get_neighs) do
-              {:error, :no_path} ->
-                costs
+      # We will use the same assumption for higher levels though the code does
+      # not prove it (and never has... we just know)
+      west_xy = {0, middle_coord}
+      east_xy = {max_coord, middle_coord}
+      north_xy = {middle_coord, 0}
+      south_xy = {middle_coord, max_coord}
 
-              {:ok, cost} ->
-                # old assertions that were actually right
-                # true = middle_of_side?(xy_in, deployed_size)
-                # true = middle_of_side?(xy_out, deployed_size)
-                dir_cost = {dir_out, cost}
-                Map.update(costs, dir_in, [dir_cost], &[dir_cost | &1])
-            end
-        end
+      entrances = [w: west_xy, e: east_xy, n: north_xy, s: south_xy]
 
-      # xo = Grid.max_x(deployed)
-
-      # exits = Enum.map(entrances, fn {xy, :p} -> brute_maze(xy, xo, deployed) end)
-      # {key, exits}
+      {key, link_entrances(entrances, get_neighs, %{})}
     end)
+  end
+
+  defp link_entrances([], _get_neighs, acc), do: acc
+  defp link_entrances([_last], _get_neighs, acc), do: acc
+
+  defp link_entrances([{dir_in, xy_in} | tail], get_neighs, acc) do
+    reachable_costs = Grid.bfs_reachable(xy_in, get_neighs)
+
+    acc =
+      Enum.reduce(tail, acc, fn {dir_out, xy_out}, acc ->
+        case Map.fetch(reachable_costs, xy_out) do
+          {:ok, cost} ->
+            acc
+            |> Map.update(dir_in, %{dir_out => cost}, &Map.put(&1, dir_out, cost))
+            |> Map.update(dir_out, %{dir_in => cost}, &Map.put(&1, dir_in, cost))
+
+          :error ->
+            acc
+        end
+      end)
+
+    link_entrances(tail, get_neighs, acc)
+  end
+
+  defp compute_costs_recurse({data, grid_size}, prev_costs) do
+    prev_costs
   end
 
   defp middle_of_side?({x, y}, size) do
