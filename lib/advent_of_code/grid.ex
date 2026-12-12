@@ -26,8 +26,9 @@ defmodule AdventOfCode.Grid do
 
   * `bfs_path/3`, `bfs_distance/3` and `bfs_reachable/2` work on unweighted
     graphs, where the neighbor function returns a list of nodes.
-  * `dijkstra/3` and `astar/4` work on weighted graphs, where the neighbor
-    function returns a list of `{node, step_cost}` tuples.
+  * `dijkstra/3`, `astar_distance/4` and `astar_path/4` work on weighted
+    graphs, where the neighbor function returns a list of `{node, step_cost}`
+    tuples.
 
   ### Directions
 
@@ -298,7 +299,7 @@ defmodule AdventOfCode.Grid do
   """
   def bfs_path(start, target, get_neighs) do
     case bfs(start, target_fun(target), get_neighs) do
-      {:found, node, seen} -> {:ok, unwind_path(seen, node, [])}
+      {:found, node, _dist, seen} -> {:ok, unwind_path(seen, node, [])}
       {:exhausted, _seen} -> {:error, :no_path}
     end
   end
@@ -315,7 +316,7 @@ defmodule AdventOfCode.Grid do
   """
   def bfs_distance(start, target, get_neighs) do
     case bfs(start, target_fun(target), get_neighs) do
-      {:found, node, seen} -> {:ok, seen |> Map.fetch!(node) |> elem(1)}
+      {:found, _node, dist, _seen} -> {:ok, dist}
       {:exhausted, _seen} -> {:error, :no_path}
     end
   end
@@ -342,36 +343,41 @@ defmodule AdventOfCode.Grid do
     seen = %{start => {:root, 0}}
 
     if target?.(start),
-      do: {:found, start, seen},
-      else: bfs_loop(:queue.from_list([{start, 0}]), {target?, get_neighs}, seen)
+      do: {:found, start, 0, seen},
+      else: bfs_level([start], [], 1, {target?, get_neighs}, seen)
   end
 
-  defp bfs_loop(queue, {_, get_neighs} = ctx, seen) do
-    case :queue.out(queue) do
-      {:empty, _} -> {:exhausted, seen}
-      {{:value, {node, dist}}, queue} -> bfs_expand(get_neighs.(node), node, dist + 1, queue, ctx, seen)
-    end
+  defp bfs_level([], [], _dist, _ctx, seen) do
+    {:exhausted, seen}
   end
 
-  defp bfs_expand([], _parent, _dist, queue, ctx, seen) do
-    bfs_loop(queue, ctx, seen)
+  defp bfs_level([], next, dist, ctx, seen) do
+    bfs_level(:lists.reverse(next), [], dist + 1, ctx, seen)
   end
 
-  defp bfs_expand([node | nodes], parent, dist, queue, ctx, seen) when is_map_key(seen, node) do
-    bfs_expand(nodes, parent, dist, queue, ctx, seen)
+  defp bfs_level([node | frontier], next, dist, {_, get_neighs} = ctx, seen) do
+    bfs_expand(get_neighs.(node), node, frontier, next, dist, ctx, seen)
   end
 
-  defp bfs_expand([node | nodes], parent, dist, queue, {target?, _} = ctx, seen) do
+  defp bfs_expand([], _parent, frontier, next, dist, ctx, seen) do
+    bfs_level(frontier, next, dist, ctx, seen)
+  end
+
+  defp bfs_expand([node | nodes], parent, frontier, next, dist, ctx, seen) when is_map_key(seen, node) do
+    bfs_expand(nodes, parent, frontier, next, dist, ctx, seen)
+  end
+
+  defp bfs_expand([node | nodes], parent, frontier, next, dist, {target?, _} = ctx, seen) do
     seen = Map.put(seen, node, {parent, dist})
 
     if target?.(node),
-      do: {:found, node, seen},
-      else: bfs_expand(nodes, parent, dist, :queue.in({node, dist}, queue), ctx, seen)
+      do: {:found, node, dist, seen},
+      else: bfs_expand(nodes, parent, frontier, [node | next], dist, ctx, seen)
   end
 
   defp unwind_path(seen, node, acc) do
     case Map.fetch!(seen, node) do
-      {_, 0} -> [node | acc]
+      {:root, _} -> [node | acc]
       {parent, _} -> unwind_path(seen, parent, [node | acc])
     end
   end
@@ -416,63 +422,54 @@ defmodule AdventOfCode.Grid do
   """
   def astar_distance(start, target, get_neighs, heuristic) do
     case astar(start, target, get_neighs, heuristic) do
-      {:found, node, best} -> {:ok, best |> Map.fetch!(node) |> elem(0)}
+      {:found, _node, cost, _best} -> {:ok, cost}
       :exhausted -> {:error, :no_path}
     end
   end
 
   def astar_path(start, target, get_neighs, heuristic) do
     case astar(start, target, get_neighs, heuristic) do
-      {:found, node, best} -> {:ok, unwind_astar_path(best, start, node, [])}
+      {:found, node, _cost, best} -> {:ok, unwind_path(best, node, [])}
       :exhausted -> {:error, :no_path}
     end
   end
 
   defp astar(start, target, get_neighs, heuristic) do
     open = :gb_sets.singleton({heuristic.(start), 0, start})
-    astar_loop(open, {target_fun(target), get_neighs, heuristic}, %{start => {0, :root}})
+    astar_loop(open, {target_fun(target), get_neighs, heuristic}, %{start => {:root, 0}})
   end
 
-  defp astar_loop(open, {target?, get_neighs, heuristic} = ctx, best) do
+  defp astar_loop(open, {target?, get_neighs, _} = ctx, best) do
     if :gb_sets.is_empty(open) do
       :exhausted
     else
       {{_estimate, neg_cost, node}, open} = :gb_sets.take_smallest(open)
       cost = -neg_cost
-      {best_cost, _} = Map.fetch!(best, node)
+      {_, best_cost} = Map.fetch!(best, node)
 
       cond do
-        cost > best_cost ->
-          astar_loop(open, ctx, best)
-
-        target?.(node) ->
-          {:found, node, best}
-
-        true ->
-          {open, best} =
-            Enum.reduce(get_neighs.(node), {open, best}, fn {neigh, step_cost}, {open, best} = acc ->
-              neigh_cost = cost + step_cost
-
-              case best do
-                %{^neigh => {known, _}} when known <= neigh_cost ->
-                  acc
-
-                _ ->
-                  open = :gb_sets.add({neigh_cost + heuristic.(neigh), -neigh_cost, neigh}, open)
-                  {open, Map.put(best, neigh, {neigh_cost, node})}
-              end
-            end)
-
-          astar_loop(open, ctx, best)
+        cost > best_cost -> astar_loop(open, ctx, best)
+        target?.(node) -> {:found, node, cost, best}
+        true -> astar_expand(get_neighs.(node), node, cost, open, ctx, best)
       end
     end
   end
 
-  defp unwind_astar_path(_best, start, start, acc), do: [start | acc]
+  defp astar_expand([], _parent, _cost, open, ctx, best) do
+    astar_loop(open, ctx, best)
+  end
 
-  defp unwind_astar_path(best, start, node, acc) do
-    {_, parent} = Map.fetch!(best, node)
-    unwind_astar_path(best, start, parent, [node | acc])
+  defp astar_expand([{neigh, step_cost} | neighs], parent, cost, open, {_, _, heuristic} = ctx, best) do
+    neigh_cost = cost + step_cost
+
+    case best do
+      %{^neigh => {_, known}} when known <= neigh_cost ->
+        astar_expand(neighs, parent, cost, open, ctx, best)
+
+      _ ->
+        open = :gb_sets.add({neigh_cost + heuristic.(neigh), -neigh_cost, neigh}, open)
+        astar_expand(neighs, parent, cost, open, ctx, Map.put(best, neigh, {parent, neigh_cost}))
+    end
   end
 
   defp target_fun(target) when is_function(target, 1), do: target
