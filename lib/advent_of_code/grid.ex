@@ -385,14 +385,14 @@ defmodule AdventOfCode.Grid do
     step_cost}` tuples for a node. Step costs are zero or positive.
 
   Returns `{:ok, cost}`, or `{:error, :no_path}` when no target can be reached.
-  This is `astar/4` with a heuristic that always returns zero.
+  This is `astar_distance/4` with a heuristic that always returns zero.
 
       iex> edges = %{a: [{:b, 1}, {:c, 5}], b: [{:c, 1}], c: []}
       iex> AdventOfCode.Grid.dijkstra(:a, :c, &Map.fetch!(edges, &1))
       {:ok, 2}
   """
   def dijkstra(start, target, get_neighs) do
-    astar(start, target, get_neighs, fn _ -> 0 end)
+    astar_distance(start, target, get_neighs, fn _ -> 0 end)
   end
 
   @doc """
@@ -411,27 +411,42 @@ defmodule AdventOfCode.Grid do
 
       iex> neighbors = fn {x, y} -> [{{x + 1, y}, 1}, {{x, y + 1}, 1}] end
       iex> heuristic = fn {x, y} -> abs(3 - x) + abs(2 - y) end
-      iex> AdventOfCode.Grid.astar({0, 0}, {3, 2}, neighbors, heuristic)
+      iex> AdventOfCode.Grid.astar_distance({0, 0}, {3, 2}, neighbors, heuristic)
       {:ok, 5}
   """
-  def astar(start, target, get_neighs, heuristic) do
+  def astar_distance(start, target, get_neighs, heuristic) do
+    case astar(start, target, get_neighs, heuristic) do
+      {:found, node, best} -> {:ok, best |> Map.fetch!(node) |> elem(0)}
+      :exhausted -> {:error, :no_path}
+    end
+  end
+
+  def astar_path(start, target, get_neighs, heuristic) do
+    case astar(start, target, get_neighs, heuristic) do
+      {:found, node, best} -> {:ok, unwind_astar_path(best, start, node, [])}
+      :exhausted -> {:error, :no_path}
+    end
+  end
+
+  defp astar(start, target, get_neighs, heuristic) do
     open = :gb_sets.singleton({heuristic.(start), 0, start})
-    astar_loop(open, {target_fun(target), get_neighs, heuristic}, %{start => 0})
+    astar_loop(open, {target_fun(target), get_neighs, heuristic}, %{start => {0, :root}})
   end
 
   defp astar_loop(open, {target?, get_neighs, heuristic} = ctx, best) do
     if :gb_sets.is_empty(open) do
-      {:error, :no_path}
+      :exhausted
     else
       {{_estimate, neg_cost, node}, open} = :gb_sets.take_smallest(open)
       cost = -neg_cost
+      {best_cost, _} = Map.fetch!(best, node)
 
       cond do
-        cost > Map.fetch!(best, node) ->
+        cost > best_cost ->
           astar_loop(open, ctx, best)
 
         target?.(node) ->
-          {:ok, cost}
+          {:found, node, best}
 
         true ->
           {open, best} =
@@ -439,18 +454,25 @@ defmodule AdventOfCode.Grid do
               neigh_cost = cost + step_cost
 
               case best do
-                %{^neigh => known} when known <= neigh_cost ->
+                %{^neigh => {known, _}} when known <= neigh_cost ->
                   acc
 
                 _ ->
                   open = :gb_sets.add({neigh_cost + heuristic.(neigh), -neigh_cost, neigh}, open)
-                  {open, Map.put(best, neigh, neigh_cost)}
+                  {open, Map.put(best, neigh, {neigh_cost, node})}
               end
             end)
 
           astar_loop(open, ctx, best)
       end
     end
+  end
+
+  defp unwind_astar_path(_best, start, start, acc), do: [start | acc]
+
+  defp unwind_astar_path(best, start, node, acc) do
+    {_, parent} = Map.fetch!(best, node)
+    unwind_astar_path(best, start, parent, [node | acc])
   end
 
   defp target_fun(target) when is_function(target, 1), do: target

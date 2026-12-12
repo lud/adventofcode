@@ -44,23 +44,23 @@ defmodule AdventOfCode.Solutions.Y26.Day12 do
     entrances = Enum.filter(deployed, fn {{x, _}, :p} -> x == 0 end)
     xo = Grid.max_x(deployed)
     # exits =
-    Enum.map(entrances, fn xy -> brute_maze(xy, xo, deployed) end)
+    Enum.map(entrances, fn {xy, :p} -> brute_maze(xy, xo, deployed) end)
   end
 
   defp brute_maze(init, xo, grid) do
-    target = fn {{x, y}, :p} ->
+    target = fn {x, y} ->
       x == xo
     end
 
-    get_neighs = fn {{x, y}, :p} ->
-      Grid.neighbors4(grid, {x, y})
+    get_neighs = fn {x, y} ->
+      Enum.map(Grid.neighbors4(grid, {x, y}), &{&1, 1})
     end
 
-    heuristic = fn {{x, y}, :p} ->
-      xo - x
+    heuristic = fn {x, y} ->
+      xo - x + 1
     end
 
-    Grid.astar(init, target, get_neighs, heuristic)
+    Grid.astar_path(init, target, get_neighs, heuristic)
   end
 
   def deploy(rec, {data, grid_size}) do

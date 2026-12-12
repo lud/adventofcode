@@ -158,11 +158,11 @@ defmodule AdventOfCode.GridTest do
     end
   end
 
-  describe "astar" do
+  describe "astar_distance" do
     test "finds the cheapest path when the heuristic underestimates" do
       neighs = weighted(%{a: [b: 10, c: 1], c: [d: 1], d: [b: 1]})
       heuristic = fn node -> Map.fetch!(%{a: 3, b: 0, c: 2, d: 1}, node) end
-      assert {:ok, 3} = Grid.astar(:a, :b, neighs, heuristic)
+      assert {:ok, 3} = Grid.astar_distance(:a, :b, neighs, heuristic)
     end
 
     test "explores the node with the lowest estimate first" do
@@ -170,13 +170,35 @@ defmodule AdventOfCode.GridTest do
       heuristic = fn node -> Map.fetch!(%{a: 2, b: 100, c: 1, t1: 0, t2: 0}, node) end
       target = fn node -> send(self(), {:visited, node}) && node in [:t1, :t2] end
 
-      assert {:ok, 2} = Grid.astar(:a, target, neighs, heuristic)
+      assert {:ok, 2} = Grid.astar_distance(:a, target, neighs, heuristic)
       refute_received {:visited, :b}
     end
 
     test "returns an error when the target cannot be reached" do
       neighs = weighted(%{a: [b: 1], b: [a: 1]})
-      assert {:error, :no_path} = Grid.astar(:a, :z, neighs, fn _ -> 0 end)
+      assert {:error, :no_path} = Grid.astar_distance(:a, :z, neighs, fn _ -> 0 end)
+    end
+  end
+
+  describe "astar_path" do
+    test "returns the cheapest path from start to target, both included" do
+      neighs = weighted(%{a: [b: 10, c: 1], c: [d: 1], d: [b: 1]})
+      heuristic = fn node -> Map.fetch!(%{a: 3, b: 0, c: 2, d: 1}, node) end
+      assert {:ok, [:a, :c, :d, :b]} = Grid.astar_path(:a, :b, neighs, heuristic)
+    end
+
+    test "follows zero cost steps back to the start" do
+      neighs = weighted(%{a: [b: 0], b: [c: 0], c: [t: 1]})
+      assert {:ok, [:a, :b, :c, :t]} = Grid.astar_path(:a, :t, neighs, fn _ -> 0 end)
+    end
+
+    test "returns the start alone when the start is the target" do
+      assert {:ok, [:a]} = Grid.astar_path(:a, :a, weighted(%{a: [b: 1]}), fn _ -> 0 end)
+    end
+
+    test "returns an error when the target cannot be reached" do
+      neighs = weighted(%{a: [b: 1], b: [a: 1]})
+      assert {:error, :no_path} = Grid.astar_path(:a, :z, neighs, fn _ -> 0 end)
     end
   end
 

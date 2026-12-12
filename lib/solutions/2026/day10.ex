@@ -60,7 +60,9 @@ defmodule AdventOfCode.Solutions.Y26.Day10 do
         Enum.max(Enum.map(bots_xys, fn bot_xy -> Map.fetch!(dist_map, bot_xy) end))
       end
 
-      {:ok, count} = Grid.astar(_start_position = bots_xys, _target_position = shelters_xys, get_neighs, heuristic)
+      {:ok, count} =
+        Grid.astar_distance(_start_position = bots_xys, _target_position = shelters_xys, get_neighs, heuristic)
+
       count
     end)
   end
