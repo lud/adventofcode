@@ -27,7 +27,7 @@ defmodule AdventOfCode.Solutions.Y26.Day12 do
   defp parse_room(~s(Room ") <> raw) do
     [name, grids] = String.split(raw, ~s(":\n\n))
     [raw_rec, raw_mun] = String.split(grids, "\n\n")
-    {rec, _, _} = Grid.parse_lines(String.split(raw_rec, "\n"), fn c -> {:ok, <<c>>} end) |> dbg()
+    {rec, _, _} = Grid.parse_lines(String.split(raw_rec, "\n"), fn c -> {:ok, <<c>>} end)
 
     {mun, {xa, xo, ya, yo}, _} =
       Grid.parse_lines(String.split(raw_mun, "\n"), fn
@@ -39,10 +39,26 @@ defmodule AdventOfCode.Solutions.Y26.Day12 do
   end
 
   def part_one({data, grid_size}, expansions \\ 8) do
-    {init_deploy_rec, _} = Map.fetch!(data, "T")
+    {init_rec, _} = Map.fetch!(data, "T")
+    deployed = deploy(init_rec, {data, grid_size})
   end
 
-  # def part_two(problem) do
-  #   problem
-  # end
+  def deploy(rec, {data, grid_size}) do
+    # exclusive max
+    emax = grid_size - 1
+
+    for x_slot <- 0..emax, y_slot <- 0..emax, reduce: %{} do
+      grid ->
+        id = Map.fetch!(rec, {x_slot, y_slot})
+        {_rec, mun} = Map.fetch!(data, id)
+
+        mun =
+          Map.new(mun, fn {{x, y}, data} ->
+            xy = {x + x_slot * grid_size, y + y_slot * grid_size}
+            {xy, data}
+          end)
+
+        Map.merge(grid, mun)
+    end
+  end
 end
