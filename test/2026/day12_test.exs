@@ -172,7 +172,7 @@ defmodule AdventOfCode.Solutions.Y26.Day12Test do
     ##.####.####.####.####.##
     """
 
-    assert parse_mundane(expected) == Solution.deploy(rec, problem)
+    assert parse_mundane(expected) == Solution.deploy(rec, problem, fn {_recursive, mundane} -> mundane end)
   end
 
   defp parse_mundane(text) do
@@ -187,27 +187,9 @@ defmodule AdventOfCode.Solutions.Y26.Day12Test do
     grid
   end
 
-  # @part_one_solution CHANGE_ME
-  #
-  # test "part one solution" do
-  #   assert {:ok, @part_one_solution} == AoC.run(2026, 12, :part_one)
-  # end
+  @part_one_solution 907_931_040_455_146
 
-  # test "part two example" do
-  #   input = ~S"""
-  #   This is an
-  #   example input.
-  #   replace with
-  #   an example from
-  #   the AoC website.
-  #   """
-  #
-  #   assert CHANGE_ME == solve(input, :part_two)
-  # end
-
-  # @part_two_solution CHANGE_ME
-  #
-  # test "part two solution" do
-  #   assert {:ok, @part_two_solution} == AoC.run(2026, 12, :part_two)
-  # end
+  test "part one solution" do
+    assert {:ok, @part_one_solution} == AoC.run(2026, 12, :part_one)
+  end
 end

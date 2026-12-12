@@ -39,13 +39,6 @@ defmodule AdventOfCode.Solutions.Y26.Day12 do
   end
 
   def part_one({data, grid_size}, expansions \\ 8) do
-    # Check that the "T" map middle-left entrance and middle-right exits are
-    # also "T", so it means any expansion size, the top level (and the top level
-    # only) enters from a "T" and exists from a "T"
-    {t_rec, _} = Map.fetch!(data, "T")
-    "T" = Map.fetch!(t_rec, {0, middle_coord(grid_size)})
-    "T" = Map.fetch!(t_rec, {max_coord(grid_size), middle_coord(grid_size)})
-
     level_0_costs = compute_costs_mundane({data, grid_size})
 
     costs_map =
@@ -60,12 +53,20 @@ defmodule AdventOfCode.Solutions.Y26.Day12 do
     if expansions == 0 do
       solve0({data, grid_size}, level_0_costs)
     else
-      raise "todo"
+      solve_n(costs_map, expansions)
     end
   end
 
   defp solve0({data, grid_size}, costs) do
     costs
+    |> Map.fetch!("T")
+    |> Map.fetch!(:e)
+    |> Map.fetch!(:w)
+  end
+
+  defp solve_n(costs, n) do
+    costs
+    |> Map.fetch!(n)
     |> Map.fetch!("T")
     |> Map.fetch!(:e)
     |> Map.fetch!(:w)
@@ -94,8 +95,6 @@ defmodule AdventOfCode.Solutions.Y26.Day12 do
     # point of the total gigantic maze is the center tile on the left, and
     # exits on the center tile on the right.
 
-
-
     # we have verified that first fully deployed root grid (size=25 in tests)
     # only links centers of sides. So now we only look those.
     #
@@ -106,14 +105,16 @@ defmodule AdventOfCode.Solutions.Y26.Day12 do
     north_xy = {middle_coord, 0}
     south_xy = {middle_coord, max_coord}
 
-    entrances = [w: west_xy, e: east_xy, n: north_xy, s: south_xy]
+    entrances = [{west_xy, :w}, {east_xy, :e}, {north_xy, :n}, {south_xy, :s}]
 
-get_neighs = fn xy -> Grid.neighbors4(deployed, xy) end
+    get_neighs = fn xy -> Grid.neighbors4(deployed, xy) end
 
-    search = fn start, targets ->
-      start
-      |> Grid.bfs_reachable(get_neighs)
-      |> Map.take(targets)
+    search = fn {start_xy, _dir}, targets ->
+      reachable = Grid.bfs_reachable(start_xy, get_neighs)
+
+      for {xy, _dir} = node <- targets, Map.has_key?(reachable, xy), into: %{} do
+        {node, Map.fetch!(reachable, xy)}
+      end
     end
 
     link_entrances(entrances, search)
@@ -137,13 +138,35 @@ get_neighs = fn xy -> Grid.neighbors4(deployed, xy) end
     north_xy = {middle_coord, 0}
     south_xy = {middle_coord, max_coord}
 
-    entrances = [w: west_xy, e: east_xy, n: north_xy, s: south_xy]
+    entrances = [{west_xy, :w}, {east_xy, :e}, {north_xy, :n}, {south_xy, :s}]
+
+    get_neighs = fn {xy, dir_in} ->
+      tile = Map.fetch!(rec, xy)
+      cost_map = Map.fetch!(prev_costs, tile)
+      costs_from = Map.get(cost_map, dir_in, %{})
+
+      Enum.flat_map(costs_from, fn {dir_out, cost} ->
+        neigh_xy = Grid.translate(xy, dir_out)
+
+        if Map.has_key?(rec, neigh_xy) do
+          # the next tile is inside the grid, we return that and flip the
+          # direction so it's now from the next tile point of view
+          neigh_dir_in = Grid.opposite(dir_out)
+
+          [{{neigh_xy, neigh_dir_in}, cost + 1}]
+        else
+          # The map does not have the next tile. So here we will move to the
+          # next entrances of the same tile we are in. We are at the bounds and
+          # by reversing the direction we will now bounce back into the current
+          # level map. It's fine cause maps are small and it's very fast anyway.
+          # We could detect that and stop it if needed
+          [{{xy, dir_out}, cost}]
+        end
+      end)
+    end
 
     search = fn start, targets ->
-
-get_neighs = fn :xy -> :foo end
-
-  start
+      start
       |> Grid.dijkstra_reachable(get_neighs)
       |> Map.take(targets)
     end
@@ -156,12 +179,12 @@ get_neighs = fn :xy -> :foo end
   defp link_entrances([], _search, acc), do: acc
   defp link_entrances([_last], _search, acc), do: acc
 
-  defp link_entrances([{dir_in, xy_in} | tail], search, acc) do
-    reachable_costs = search.(xy_in, Enum.map(tail, fn {_dir, xy} -> xy end))
+  defp link_entrances([{_, dir_in} = node_in | tail], search, acc) do
+    reachable_costs = search.(node_in, tail)
 
     acc =
-      Enum.reduce(tail, acc, fn {dir_out, xy_out}, acc ->
-        case Map.fetch(reachable_costs, xy_out) do
+      Enum.reduce(tail, acc, fn {_, dir_out} = node_out, acc ->
+        case Map.fetch(reachable_costs, node_out) do
           {:ok, cost} ->
             acc
             |> Map.update(dir_in, %{dir_out => cost}, &Map.put(&1, dir_out, cost))
