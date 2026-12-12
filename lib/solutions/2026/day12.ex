@@ -53,8 +53,7 @@ defmodule AdventOfCode.Solutions.Y26.Day12 do
     end
 
     get_neighs = fn {{x, y}, :p} ->
-      Grid.cardinal4({x, y}) |> Enum.filter(&Map.has_key?(grid, &1))
-
+      Grid.neighbors4(grid, {x, y})
     end
 
     heuristic = fn {{x, y}, :p} ->

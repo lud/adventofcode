@@ -179,4 +179,18 @@ defmodule AdventOfCode.GridTest do
       assert {:error, :no_path} = Grid.astar(:a, :z, neighs, fn _ -> 0 end)
     end
   end
+
+  describe "neighbors4" do
+    test "passes nil values to the predicate and skips missing keys" do
+      grid = %{{1, 0} => nil, {1, 1} => :floor}
+      assert [{1, 0}] == Grid.neighbors4(grid, {1, 1}, &is_nil/1)
+    end
+  end
+
+  describe "neighbors8" do
+    test "passes nil values to the predicate and skips missing keys" do
+      grid = %{{0, 0} => nil, {1, 1} => :floor}
+      assert [{0, 0}] == Grid.neighbors8(grid, {1, 1}, &is_nil/1)
+    end
+  end
 end

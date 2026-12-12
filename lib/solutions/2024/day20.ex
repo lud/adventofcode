@@ -38,7 +38,7 @@ defmodule AdventOfCode.Solutions.Y24.Day20 do
   end
 
   defp compute_path(grid, pos, prev, finish, index, acc) do
-    [next] = pos |> Grid.cardinal4() |> Enum.filter(&(&1 != prev && Map.has_key?(grid, &1)))
+    [next] = Grid.neighbors4(grid, pos) -- [prev]
     compute_path(grid, next, pos, finish, index + 1, [{pos, index} | acc])
   end
 

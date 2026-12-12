@@ -37,9 +37,7 @@ defmodule AdventOfCode.Solutions.Y24.Day10 do
   end
 
   defp uphill_neighbors(pos, grid, altitude) do
-    pos
-    |> Grid.cardinal4()
-    |> Enum.filter(&(Map.get(grid, &1) == altitude))
+    Grid.neighbors4(grid, pos, &(&1 == altitude))
   end
 
   def part_two(grid) do

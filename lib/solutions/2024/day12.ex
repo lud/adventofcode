@@ -43,7 +43,7 @@ defmodule AdventOfCode.Solutions.Y24.Day12 do
   defp take_region(mut_grid, tag, pos) do
     region =
       pos
-      |> Grid.bfs_reachable(fn xy -> xy |> Grid.cardinal4() |> Enum.filter(&(Map.get(mut_grid, &1) == tag)) end)
+      |> Grid.bfs_reachable(&Grid.neighbors4(mut_grid, &1, fn v -> v == tag end))
       |> Map.new(fn {xy, _} -> {xy, tag} end)
 
     {region, Map.drop(mut_grid, Map.keys(region))}

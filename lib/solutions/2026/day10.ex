@@ -34,12 +34,7 @@ defmodule AdventOfCode.Solutions.Y26.Day10 do
   end
 
   defp cell_neighbors(xy, grid) do
-    xy
-    |> Grid.cardinal4()
-    |> Enum.filter(fn nxy ->
-      cell = Map.get(grid, nxy)
-      cell == :path or cell == :shelter
-    end)
+    Grid.neighbors4(grid, xy, &(&1 in [:path, :shelter]))
   end
 
   def part_two(problem) do

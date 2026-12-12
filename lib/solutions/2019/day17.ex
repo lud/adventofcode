@@ -72,9 +72,8 @@ defmodule AdventOfCode.Solutions.Y19.Day17 do
         #   time we get only a U-turn as possible next tile is when we are on
         #   the last tile, and we can stop the loop.
 
-        pos
-        |> Grid.cardinal4()
-        |> Enum.filter(&Map.has_key?(grid, &1))
+        grid
+        |> Grid.neighbors4(pos)
         |> Enum.map(fn new_pos ->
           new_dir = Grid.which_direction(pos, new_pos)
           {new_pos, new_dir, which_rotation(dir, new_dir)}

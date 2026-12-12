@@ -154,14 +154,7 @@ defmodule AdventOfCode.Solutions.Y23.Day23 do
   end
 
   defp neighs(xy, grid) do
-    xy
-    |> Grid.cardinal4()
-    |> Enum.flat_map(fn next_xy ->
-      case Map.fetch(grid, next_xy) do
-        {:ok, ?.} -> [next_xy]
-        :error -> []
-      end
-    end)
+    Grid.neighbors4(grid, xy, &(&1 == ?.))
   end
 
   defp follow_trail(start_xy, _prev_xy, n, start_xy, _target_xy, _grid) do

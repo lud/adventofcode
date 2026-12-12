@@ -151,7 +151,7 @@ defmodule AdventOfCode.Solutions.Y19.Day15 do
 
     oxy_pos
     |> Grid.bfs_reachable(fn xy ->
-      xy |> Grid.cardinal4() |> Enum.filter(&match?({:free, _}, Map.get(grid, &1)))
+      Grid.neighbors4(grid, xy, &match?({:free, _}, &1))
     end)
     |> Map.values()
     |> Enum.max()
@@ -186,14 +186,7 @@ defmodule AdventOfCode.Solutions.Y19.Day15 do
 
   defp loop_flood(fringe, grid, minutes) do
     Enum.flat_map(fringe, fn xy ->
-      xy
-      |> Grid.cardinal4()
-      |> Enum.flat_map(fn neigh_xy ->
-        case Map.get(grid, neigh_xy) do
-          {:free, false} -> [neigh_xy]
-          _ -> []
-        end
-      end)
+      Grid.neighbors4(grid, xy, &(&1 == {:free, false}))
     end)
     |> case do
       [] ->

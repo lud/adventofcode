@@ -37,7 +37,7 @@ defmodule AdventOfCode.Solutions.Y19.Day20 do
 
     {:ok, len} =
       Grid.bfs_distance(start_pos, end_pos, fn {_, _} = xy ->
-        base = xy |> Grid.cardinal4() |> Enum.filter(&(Map.get(map, &1) == :floor))
+        base = Grid.neighbors4(map, xy, &(&1 == :floor))
 
         case Map.get(outer_warps, xy) do
           nil -> []
@@ -198,9 +198,8 @@ defmodule AdventOfCode.Solutions.Y19.Day20 do
     {:ok, len} =
       Grid.bfs_distance({sx, sy, 0}, {ex, ey, 0}, fn {x, y, z} ->
         base =
-          {x, y}
-          |> Grid.cardinal4()
-          |> Enum.filter(&(Map.get(map, &1) == :floor))
+          map
+          |> Grid.neighbors4({x, y}, &(&1 == :floor))
           |> Enum.map(fn {nx, ny} -> {nx, ny, z} end)
 
         if z > 0 do

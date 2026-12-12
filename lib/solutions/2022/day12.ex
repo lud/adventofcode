@@ -50,13 +50,6 @@ defmodule AdventOfCode.Solutions.Y22.Day12 do
   defp climbable_neighs(xy, grid, can_climb?) do
     h = Map.fetch!(grid, xy)
 
-    xy
-    |> Grid.cardinal4()
-    |> Enum.filter(fn neigh ->
-      case Map.fetch(grid, neigh) do
-        {:ok, nh} -> can_climb?.(h, nh)
-        :error -> false
-      end
-    end)
+    Grid.neighbors4(grid, xy, &can_climb?.(h, &1))
   end
 end

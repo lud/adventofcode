@@ -1,12 +1,13 @@
 defmodule AdventOfCode.Grid do
   @moduledoc ~S"""
-  Helpers to parse, print and walk 2D grids, and to search shortest paths in any graph.
+  Helpers to parse, print and walk 2D grids, and to search shortest paths in any
+  graph.
 
-  A grid is a map of `{x, y}` coordinates to values. `x` grows to the right and `y` grows
-  downward, so north (`:n`) is the row above.
+  A grid is a map of `{x, y}` coordinates to values. `x` grows to the right and
+  `y` grows downward, so north (`:n`) is the row above.
 
-  The following example parses a small maze, keeping only the floor cells, then counts the
-  steps from the top left corner to the bottom right corner.
+  The following example parses a small maze, keeping only the floor cells, then
+  counts the steps from the top left corner to the bottom right corner.
 
       iex> alias AdventOfCode.Grid
       iex> {grid, _bounds, _meta} =
@@ -14,56 +15,57 @@ defmodule AdventOfCode.Grid do
       ...>     ?# -> :ignore
       ...>     ?. -> {:ok, :floor}
       ...>   end)
-      iex> neighbors = fn xy -> xy |> Grid.cardinal4() |> Enum.filter(&Map.has_key?(grid, &1)) end
-      iex> Grid.bfs_distance({0, 0}, {2, 2}, neighbors)
+      iex> Grid.bfs_distance({0, 0}, {2, 2}, &Grid.neighbors4(grid, &1))
       {:ok, 4}
 
   ### Searching
 
-  The search functions accept any term as a node. The neighbor function you pass defines the
-  graph, so a node can be a coordinate, a coordinate with a facing direction, or a whole
-  puzzle state.
+  The search functions accept any term as a node. The neighbor function you pass
+  defines the graph, so a node can be a coordinate, a coordinate with a facing
+  direction, or a whole puzzle state.
 
-  * `bfs_path/3`, `bfs_distance/3` and `bfs_reachable/2` work on unweighted graphs, where
-    the neighbor function returns a list of nodes.
-  * `dijkstra/3` and `astar/4` work on weighted graphs, where the neighbor function returns
-    a list of `{node, step_cost}` tuples.
+  * `bfs_path/3`, `bfs_distance/3` and `bfs_reachable/2` work on unweighted
+    graphs, where the neighbor function returns a list of nodes.
+  * `dijkstra/3` and `astar/4` work on weighted graphs, where the neighbor
+    function returns a list of `{node, step_cost}` tuples.
 
   ### Directions
 
-  Directions are the atoms `:n`, `:s`, `:w` and `:e`, plus the diagonals `:ne`, `:nw`,
-  `:se` and `:sw`. `translate/3` moves a coordinate in any of them. `rotate_clockwise/1`,
-  `rotate_counter_clockwise/1`, `opposite/1` and `which_direction/2` work with the four
-  cardinal directions.
+  Directions are the atoms `:n`, `:s`, `:w` and `:e`, plus the diagonals `:ne`,
+  `:nw`, `:se` and `:sw`. `translate/3` moves a coordinate in any of them.
+  `rotate_clockwise/1`, `rotate_counter_clockwise/1`, `opposite/1` and
+  `which_direction/2` work with the four cardinal directions.
   """
 
   @doc ~S"""
-  Parses lines of text into a grid map, along with its bounds and metadata collected by the
-  parser.
+  Parses lines of text into a grid map, along with its bounds and metadata
+  collected by the parser.
 
-  `lines` is any enumerable of strings, such as the result of `String.split(text, "\n")` or
-  a file stream. Newline characters are skipped, so lines read from a stream work as is. An
-  empty line produces no cells, and the next line still gets the next `y` value.
+  `lines` is any enumerable of strings, such as the result of
+  `String.split(text, "\n")` or a file stream. Newline characters are skipped,
+  so lines read from a stream work as is. An empty line produces no cells, and
+  the next line still gets the next `y` value.
 
-  The parser is called once per character. With arity 1 it receives the character code.
-  With arity 2 it receives the `{x, y}` coordinates and the character code. It returns one
-  of:
+  The parser is called once per character. With arity 1 it receives the
+  character code. With arity 2 it receives the `{x, y}` coordinates and the
+  character code. It returns one of:
 
   * `{:ok, value}` - stores `value` at `{x, y}`.
-  * `{:ok, value, meta}` - stores `value` at `{x, y}` and merges `meta`, a keyword list or
-    a map, into the metadata.
-  * `{:ok, value, fun}` - stores `value` at `{x, y}` and replaces the metadata with
-    `fun.(metadata)`.
+  * `{:ok, value, meta}` - stores `value` at `{x, y}` and merges `meta`, a
+    keyword list or a map, into the metadata.
+  * `{:ok, value, fun}` - stores `value` at `{x, y}` and replaces the metadata
+    with `fun.(metadata)`.
   * `:ignore` - leaves the cell out of the grid.
 
-  Returns `{grid, {0, max_x, 0, max_y}, meta}`. The bounds are inclusive indices computed
-  from the lines, so ignored cells count in them. The metadata starts as an empty map.
+  Returns `{grid, {0, max_x, 0, max_y}, meta}`. The bounds are inclusive indices
+  computed from the lines, so ignored cells count in them. The metadata starts
+  as an empty map.
 
-  Raises a `RuntimeError` when the parser has no clause for a character, or returns any
-  other value.
+  Raises a `RuntimeError` when the parser has no clause for a character, or
+  returns any other value.
 
-  The following example keeps the floor cells and records the start position in the
-  metadata.
+  The following example keeps the floor cells and records the start position in
+  the metadata.
 
       iex> {grid, bounds, meta} =
       ...>   AdventOfCode.Grid.parse_lines(["S.#", "..#"], fn
@@ -197,7 +199,8 @@ defmodule AdventOfCode.Grid do
   def min_y({_, a}, b) when is_integer(b), do: min(a, b)
 
   @doc """
-  Returns the inclusive bounds `{min_x, max_x, min_y, max_y}` of the keys of a grid map.
+  Returns the inclusive bounds `{min_x, max_x, min_y, max_y}` of the keys of a
+  grid map.
 
       iex> AdventOfCode.Grid.bounds(%{{1, 2} => :a, {4, 0} => :b})
       {1, 4, 0, 2}
@@ -221,9 +224,10 @@ defmodule AdventOfCode.Grid do
   @doc ~S"""
   Formats a grid as iodata, one line per row, each line preceded by a newline.
 
-  Every cell within `bounds/1` is passed to `print_char`, which returns iodata such as a
-  string or a byte. Cells missing from the map are passed as `nil`. The default
-  `print_char` writes single-byte string values as they are, and missing cells as spaces.
+  Every cell within `bounds/1` is passed to `print_char`, which returns iodata
+  such as a string or a byte. Cells missing from the map are passed as `nil`.
+  The default `print_char` writes single-byte string values as they are, and
+  missing cells as spaces.
 
       iex> grid = %{{0, 0} => "#", {1, 0} => ".", {1, 1} => "#"}
       iex> grid |> AdventOfCode.Grid.format() |> IO.iodata_to_binary()
@@ -280,11 +284,13 @@ defmodule AdventOfCode.Grid do
   @doc """
   Returns the shortest path from `start` to `target` in an unweighted graph.
 
-  * `target` is a node, or a 1-arity function returning `true` for the target nodes.
-  * `get_neighs` is a 1-arity function returning the list of neighbors of a node.
+  * `target` is a node, or a 1-arity function returning `true` for the target
+    nodes.
+  * `get_neighs` is a 1-arity function returning the list of neighbors of a
+    node.
 
-  Returns `{:ok, path}` where `path` lists the nodes from `start` to the reached target,
-  both included, or `{:error, :no_path}` when no target can be reached.
+  Returns `{:ok, path}` where `path` lists the nodes from `start` to the reached
+  target, both included, or `{:error, :no_path}` when no target can be reached.
 
       iex> graph = %{a: [:b, :c], b: [:d], c: [:d], d: []}
       iex> AdventOfCode.Grid.bfs_path(:a, :d, &Map.fetch!(graph, &1))
@@ -315,11 +321,13 @@ defmodule AdventOfCode.Grid do
   end
 
   @doc """
-  Returns a map of every node reachable from `start` to its number of steps from `start`.
+  Returns a map of every node reachable from `start` to its number of steps from
+  `start`.
 
-  `get_neighs` is a 1-arity function returning the list of neighbors of a node. The
-  exploration runs until every reachable node is found, so the graph reachable from
-  `start` must be finite. The map includes `start` with a distance of zero.
+  `get_neighs` is a 1-arity function returning the list of neighbors of a node.
+  The exploration runs until every reachable node is found, so the graph
+  reachable from `start` must be finite. The map includes `start` with a
+  distance of zero.
 
       iex> graph = %{a: [:b], b: [:a, :c], c: [], d: [:a]}
       iex> AdventOfCode.Grid.bfs_reachable(:a, &Map.fetch!(graph, &1))
@@ -371,12 +379,13 @@ defmodule AdventOfCode.Grid do
   @doc """
   Returns the lowest cost from `start` to `target` in a weighted graph.
 
-  * `target` is a node, or a 1-arity function returning `true` for the target nodes.
-  * `get_neighs` is a 1-arity function returning a list of `{neighbor, step_cost}` tuples
-    for a node. Step costs are zero or positive.
+  * `target` is a node, or a 1-arity function returning `true` for the target
+    nodes.
+  * `get_neighs` is a 1-arity function returning a list of `{neighbor,
+    step_cost}` tuples for a node. Step costs are zero or positive.
 
-  Returns `{:ok, cost}`, or `{:error, :no_path}` when no target can be reached. This is
-  `astar/4` with a heuristic that always returns zero.
+  Returns `{:ok, cost}`, or `{:error, :no_path}` when no target can be reached.
+  This is `astar/4` with a heuristic that always returns zero.
 
       iex> edges = %{a: [{:b, 1}, {:c, 5}], b: [{:c, 1}], c: []}
       iex> AdventOfCode.Grid.dijkstra(:a, :c, &Map.fetch!(edges, &1))
@@ -387,18 +396,18 @@ defmodule AdventOfCode.Grid do
   end
 
   @doc """
-  Returns the lowest cost from `start` to `target` in a weighted graph, exploring first the
-  nodes that look closest to the target.
+  Returns the lowest cost from `start` to `target` in a weighted graph,
+  exploring first the nodes that look closest to the target.
 
-  Takes the same `target` and `get_neighs` as `dijkstra/3`. `heuristic` is a 1-arity
-  function returning an estimate of the remaining cost from a node to the target. The
-  returned cost is the lowest one as long as the heuristic never overestimates the remaining
-  cost.
+  Takes the same `target` and `get_neighs` as `dijkstra/3`. `heuristic` is a
+  1-arity function returning an estimate of the remaining cost from a node to
+  the target. The returned cost is the lowest one as long as the heuristic never
+  overestimates the remaining cost.
 
   Returns `{:ok, cost}`, or `{:error, :no_path}` when no target can be reached.
 
-  The following example crosses an unbounded grid where each step goes east or south,
-  guided by the Manhattan distance to the target.
+  The following example crosses an unbounded grid where each step goes east or
+  south, guided by the Manhattan distance to the target.
 
       iex> neighbors = fn {x, y} -> [{{x + 1, y}, 1}, {{x, y + 1}, 1}] end
       iex> heuristic = fn {x, y} -> abs(3 - x) + abs(2 - y) end
@@ -448,8 +457,8 @@ defmodule AdventOfCode.Grid do
   defp target_fun(target), do: &(&1 === target)
 
   @doc """
-  Returns the four orthogonal neighbors of a coordinate, in the order north, south, west,
-  east.
+  Returns the four orthogonal neighbors of a coordinate, in the order north,
+  south, west, east.
 
       iex> AdventOfCode.Grid.cardinal4({1, 1})
       [{1, 0}, {1, 2}, {0, 1}, {2, 1}]
@@ -464,8 +473,8 @@ defmodule AdventOfCode.Grid do
   end
 
   @doc """
-  Returns the eight neighbors of a coordinate, diagonals included, in the order north,
-  north west, north east, south, south east, south west, west, east.
+  Returns the eight neighbors of a coordinate, diagonals included, in the order
+  north, north west, north east, south, south east, south west, west, east.
 
       iex> AdventOfCode.Grid.cardinal8({0, 0})
       [{0, -1}, {-1, -1}, {1, -1}, {0, 1}, {1, 1}, {-1, 1}, {-1, 0}, {1, 0}]
@@ -484,8 +493,59 @@ defmodule AdventOfCode.Grid do
   end
 
   @doc """
-  Returns the list of direction atoms for `4` (cardinal directions) or `8` (diagonals
-  included), in the format accepted by `translate/3`.
+  Returns the coordinates among `cardinal4/1` that are keys of the grid, in the
+  same order.
+
+  When a predicate is given, only the coordinates whose value in the grid passes
+  the predicate are returned.
+
+      iex> grid = %{{1, 0} => :wall, {0, 1} => :floor, {1, 1} => :floor, {2, 1} => :floor}
+      iex> AdventOfCode.Grid.neighbors4(grid, {1, 1})
+      [{1, 0}, {0, 1}, {2, 1}]
+      iex> AdventOfCode.Grid.neighbors4(grid, {1, 1}, &(&1 == :floor))
+      [{0, 1}, {2, 1}]
+  """
+  def neighbors4(grid, xy) do
+    xy |> cardinal4() |> Enum.filter(&Map.has_key?(grid, &1))
+  end
+
+  def neighbors4(grid, xy, predicate) do
+    xy |> cardinal4() |> filter_neighbors(grid, predicate)
+  end
+
+  @doc """
+  Returns the coordinates among `cardinal8/1` that are keys of the grid, in the
+  same order.
+
+  When a predicate is given, only the coordinates whose value in the grid passes
+  the predicate are returned.
+
+      iex> grid = %{{0, 0} => :wall, {1, 0} => :floor, {1, 1} => :floor, {2, 2} => :floor}
+      iex> AdventOfCode.Grid.neighbors8(grid, {1, 1})
+      [{1, 0}, {0, 0}, {2, 2}]
+      iex> AdventOfCode.Grid.neighbors8(grid, {1, 1}, &(&1 == :floor))
+      [{1, 0}, {2, 2}]
+  """
+  def neighbors8(grid, xy) do
+    xy |> cardinal8() |> Enum.filter(&Map.has_key?(grid, &1))
+  end
+
+  def neighbors8(grid, xy, predicate) do
+    xy |> cardinal8() |> filter_neighbors(grid, predicate)
+  end
+
+  defp filter_neighbors(coords, grid, predicate) do
+    Enum.filter(coords, fn xy ->
+      case Map.fetch(grid, xy) do
+        {:ok, value} -> predicate.(value)
+        :error -> false
+      end
+    end)
+  end
+
+  @doc """
+  Returns the list of direction atoms for `4` (cardinal directions) or `8`
+  (diagonals included), in the format accepted by `translate/3`.
   """
   def directions(4), do: [:n, :s, :w, :e]
   def directions(8), do: [:n, :s, :w, :e, :ne, :nw, :se, :sw]
@@ -520,7 +580,8 @@ defmodule AdventOfCode.Grid do
   def rotate_clockwise(:w), do: :n
 
   @doc """
-  Returns the cardinal direction a quarter turn counter clockwise from the given one.
+  Returns the cardinal direction a quarter turn counter clockwise from the given
+  one.
 
       iex> AdventOfCode.Grid.rotate_counter_clockwise(:n)
       :w
@@ -542,9 +603,11 @@ defmodule AdventOfCode.Grid do
   def opposite(:e), do: :w
 
   @doc """
-  Returns the cardinal direction to go from a coordinate to an orthogonally adjacent one.
+  Returns the cardinal direction to go from a coordinate to an orthogonally
+  adjacent one.
 
-  Raises a `FunctionClauseError` when the two coordinates are not orthogonally adjacent.
+  Raises a `FunctionClauseError` when the two coordinates are not orthogonally
+  adjacent.
 
       iex> AdventOfCode.Grid.which_direction({1, 1}, {1, 0})
       :n

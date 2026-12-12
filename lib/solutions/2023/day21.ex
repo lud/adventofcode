@@ -38,17 +38,7 @@ defmodule AdventOfCode.Solutions.Y23.Day21 do
   defp loop(open, step, max_steps, grid) do
     new_open =
       Enum.flat_map(open, fn pos ->
-        pos
-        |> Grid.cardinal4()
-        |> Enum.filter(fn
-          xy ->
-            case Map.get(grid, xy) do
-              ?S -> true
-              ?. -> true
-              ?# -> false
-              nil -> false
-            end
-        end)
+        Grid.neighbors4(grid, pos, &(&1 in [?S, ?.]))
       end)
       |> Enum.uniq()
 

@@ -24,7 +24,7 @@ defmodule AdventOfCode.Solutions.Y23.Day03 do
   end
 
   defp sym_neighbour?(grid, xy) do
-    xy |> AdventOfCode.Grid.cardinal8() |> Enum.any?(fn txy -> Map.get(grid, txy) in [:sym, :gear] end)
+    AdventOfCode.Grid.neighbors8(grid, xy, &(&1 in [:sym, :gear])) != []
   end
 
   defp first_digit(grid, xy) do
@@ -86,6 +86,6 @@ defmodule AdventOfCode.Solutions.Y23.Day03 do
   end
 
   defp gear_neighbour(grid, xy) do
-    xy |> AdventOfCode.Grid.cardinal8() |> Enum.find(fn txy -> Map.get(grid, txy) == :gear end)
+    grid |> AdventOfCode.Grid.neighbors8(xy, &(&1 == :gear)) |> List.first()
   end
 end

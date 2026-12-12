@@ -110,7 +110,7 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
 
     dot_xys =
       Enum.sort_by(dot_xys(grid), fn xy ->
-        xy |> Grid.cardinal4() |> Enum.count(&(Map.get(grid, &1) == "."))
+        length(Grid.neighbors4(grid, xy, &(&1 == ".")))
       end)
 
     complete_grid(dot_xys, grid, clusters, [])
@@ -231,7 +231,7 @@ defmodule AdventOfCode.Solutions.Y26.Day09 do
 
       case update_clusters(clusters, xy, tile, neigh1, neigh2) do
         {:ok, clusters} ->
-          neighs = xy |> Grid.cardinal4() |> Enum.filter(&(Map.get(grid, &1) == "."))
+          neighs = Grid.neighbors4(grid, xy, &(&1 == "."))
 
           with {grid, clusters, seeds} <- fill_grid2(grid, neighs, clusters, neighs),
                true <- groups_ok?(grid, clusters, seeds) do
