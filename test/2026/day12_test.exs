@@ -3,13 +3,13 @@ defmodule AdventOfCode.Solutions.Y26.Day12Test do
   alias AdventOfCode.Solutions.Y26.Day12, as: Solution, warn: false
   use ExUnit.Case, async: true
 
-  defp solve(input, part) do
+  defp solve(input, part, args \\ []) do
     problem =
       input
       |> Input.as_file()
       |> Solution.parse(part)
 
-    apply(Solution, part, [problem])
+    apply(Solution, part, [problem | args])
   end
 
   test "part one example" do
@@ -74,6 +74,7 @@ defmodule AdventOfCode.Solutions.Y26.Day12Test do
     ##.##
     """
 
+    assert 40 == solve(input, :part_one, [_expansions = 0])
     assert 19_472_200 == solve(input, :part_one)
   end
 

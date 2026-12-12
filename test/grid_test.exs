@@ -2,6 +2,8 @@ defmodule AdventOfCode.GridTest do
   alias AdventOfCode.Grid
   use ExUnit.Case, async: true
 
+  doctest AdventOfCode.Grid
+
   @maze ~S"""
   S.#....
   .##.##.
@@ -46,6 +48,23 @@ defmodule AdventOfCode.GridTest do
 
       assert [{0, 0}, {1, 1}] = Enum.sort(bots)
       assert %{{0, 0} => :floor, {1, 0} => :floor, {0, 1} => :floor, {1, 1} => :floor} == grid
+    end
+  end
+
+  describe "min and max coordinates" do
+    test "return the coordinate values of a single coordinate list" do
+      assert -7 == Grid.min_x([{-7, 2}])
+      assert -7 == Grid.max_x([{-7, 2}])
+      assert 2 == Grid.min_y([{-7, 2}])
+      assert 2 == Grid.max_y([{-7, 2}])
+    end
+
+    test "return the coordinate values of a single cell grid" do
+      grid = %{{-7, 2} => :floor}
+      assert -7 == Grid.min_x(grid)
+      assert -7 == Grid.max_x(grid)
+      assert 2 == Grid.min_y(grid)
+      assert 2 == Grid.max_y(grid)
     end
   end
 

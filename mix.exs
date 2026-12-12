@@ -9,7 +9,16 @@ defmodule AdventOfCode.MixProject do
       start_permanent: Mix.env() == :prod,
       deps: deps(),
       cli: cli(),
-      modkit: modkit()
+      modkit: modkit(),
+      docs: docs()
+    ]
+  end
+
+  defp docs do
+    [
+      filter_modules: fn _module, %{source_path: source_path} ->
+        not String.starts_with?(to_string(source_path), Path.expand("lib/solutions", __DIR__))
+      end
     ]
   end
 
@@ -24,6 +33,7 @@ defmodule AdventOfCode.MixProject do
   defp deps do
     [
       {:nvir, "~> 0.13"},
+      {:ex_doc, ">= 0.0.0"},
       # {:aoc, "~> 0.15"},
       {:aoc, github: "lud/aoc", branch: "stir/fetch-puzzle-test-1"},
       {:jason, "~> 1.4"},
