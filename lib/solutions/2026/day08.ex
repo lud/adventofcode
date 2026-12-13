@@ -51,20 +51,18 @@ defmodule AdventOfCode.Solutions.Y26.Day08 do
   end
 
   defp generate_positions(total_len, target_len, [prev_block | _] = blocks) do
-    {prev_start, prev_len, prev_size} = prev_block
+    {prev_start, _prev_len, prev_size} = prev_block
     size = prev_size + 1
     block = {prev_start + 1, _append_index = total_len, size}
     generate_positions(total_len + size, target_len, [block | blocks])
   end
 
-  defp resolve_index(index, [{from, dest, len} = block | blocks]) when index in dest..(dest + len - 1)//1 do
-    index |> dbg()
-    block |> dbg()
+  defp resolve_index(index, [{_from, dest, len} = block | blocks]) when index in dest..(dest + len - 1)//1 do
     index = translate_index(index, block)
     resolve_index(index, blocks)
   end
 
-  defp resolve_index(index, [{from, dest, len} = block | blocks]) when index < dest + len - 1 do
+  defp resolve_index(index, [{_from, dest, len} | blocks]) when index < dest + len - 1 do
     resolve_index(index, blocks)
   end
 
