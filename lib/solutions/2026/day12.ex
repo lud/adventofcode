@@ -27,7 +27,7 @@ defmodule AdventOfCode.Solutions.Y26.Day12 do
     [raw_rec, raw_mun] = String.split(grids, "\n\n")
     {rec, _, _} = Grid.parse_lines(String.split(raw_rec, "\n"), fn c -> {:ok, <<c>>} end)
 
-    {mun, {xa, xo, ya, yo}, _} =
+    {mun, _, _} =
       Grid.parse_lines(String.split(raw_mun, "\n"), fn
         ?. -> {:ok, ?.}
         ?# -> {:ok, ?#}
@@ -47,9 +47,7 @@ defmodule AdventOfCode.Solutions.Y26.Day12 do
     # coming from :w in a ?. cell leads to that same cell on [:n,:s,:e] with a
     # cost of zero) and our cell translate(xy, dir) finds the next ?. cell when
     # it exists
-    dirs = [:w, :e, :n, :s]
-    all_doors_linked = Map.new(dirs, fn d -> {d, Map.new(dirs -- [d], &{&1, 0})} end)
-    cell_costs = %{?. => all_doors_linked, ?# => %{}}
+    cell_costs = %{?. => all_doors_linked(), ?# => %{}}
 
     mundane_costs = compute_costs_recurse({data, grid_size}, cell_costs, fn {_rec, mun} -> mun end)
 
@@ -64,55 +62,17 @@ defmodule AdventOfCode.Solutions.Y26.Day12 do
     |> Map.fetch!(:w)
   end
 
-  defp deployed_size(grid_size), do: grid_size ** 2
+  defp all_doors_linked do
+    %{
+      n: %{s: 0, w: 0, e: 0},
+      s: %{w: 0, n: 0, e: 0},
+      w: %{s: 0, n: 0, e: 0},
+      e: %{s: 0, w: 0, n: 0}
+    }
+  end
+
   defp max_coord(grid_size), do: grid_size - 1
   defp middle_coord(grid_size), do: div(max_coord(grid_size), 2)
-
-  # defp compute_costs_mundane({data, grid_size}) do
-  #   Map.new(data, fn {key, {rec, mon}} ->
-  #     IO.puts("deploying mundane #{key}")
-  #     {key, compute_costs_mundane_one({rec, mon}, {data, grid_size})}
-  #   end)
-  # end
-
-  # Initial computation of the level 0 costs
-  #
-  # defp compute_costs_mundane_one({rec, mon}, {data, grid_size}) do
-  #   deployed = deploy(rec, {data, grid_size}, fn {_rec, mun} -> mun end)
-  #   deployed_size = deployed_size(grid_size)
-  #   max_coord = max_coord(deployed_size)
-  #   middle_coord = middle_coord(deployed_size)
-
-  #   # The cells at any level only exit by center tiles on sides. This is by
-  #   # design in the puzzle. Puzzle is tailored to behave like this. Which
-  #   # means next cells is only entered by the middle, and the only valid entry
-  #   # point of the total gigantic maze is the center tile on the left, and
-  #   # exits on the center tile on the right.
-
-  #   # we have verified that first fully deployed root grid (size=25 in tests)
-  #   # only links centers of sides. So now we only look those.
-  #   #
-  #   # We will use the same assumption for higher levels though the code does
-  #   # not prove it (and never has... we just know)
-  #   west_xy = {0, middle_coord}
-  #   east_xy = {max_coord, middle_coord}
-  #   north_xy = {middle_coord, 0}
-  #   south_xy = {middle_coord, max_coord}
-
-  #   entrances = [{west_xy, :w}, {east_xy, :e}, {north_xy, :n}, {south_xy, :s}]
-
-  #   get_neighs = fn xy -> Grid.neighbors4(deployed, xy) end
-
-  #   search = fn {start_xy, _dir}, targets ->
-  #     reachable = Grid.bfs_reachable(start_xy, get_neighs)
-
-  #     for {xy, _dir} = node <- targets, Map.has_key?(reachable, xy), into: %{} do
-  #       {node, Map.fetch!(reachable, xy)}
-  #     end
-  #   end
-
-  #   link_entrances(entrances, search)
-  # end
 
   defp compute_costs_recurse({data, grid_size}, prev_costs, get_grid) do
     Map.new(data, fn {key, room} ->
@@ -162,61 +122,88 @@ defmodule AdventOfCode.Solutions.Y26.Day12 do
       |> Map.take(targets)
     end
 
-    link_entrances(entrances, search, %{})
+    link_entrances(entrances, search)
   end
 
-  defp link_entrances(entrances, search_fun, acc \\ %{})
+  defp link_entrances(entrances, search) do
+    Map.new(entrances, fn {_, dir_in} = start ->
+      reachable_costs = search.(start, entrances)
 
-  defp link_entrances([], _search, acc), do: acc
-  defp link_entrances([_last], _search, acc), do: acc
-
-  defp link_entrances([{_, dir_in} = node_in | tail], search, acc) do
-    reachable_costs = search.(node_in, tail)
-
-    acc =
-      Enum.reduce(tail, acc, fn {_, dir_out} = node_out, acc ->
-        case Map.fetch(reachable_costs, node_out) do
-          {:ok, cost} ->
-            acc
-            |> Map.update(dir_in, %{dir_out => cost}, &Map.put(&1, dir_out, cost))
-            |> Map.update(dir_out, %{dir_in => cost}, &Map.put(&1, dir_in, cost))
-
-          :error ->
-            acc
+      costs_from =
+        for {{_, dir_out}, cost} <- reachable_costs, dir_out != dir_in, into: %{} do
+          {dir_out, cost}
         end
-      end)
 
-    link_entrances(tail, search, acc)
+      {dir_in, costs_from}
+    end)
   end
 
-  defp middle_of_side?({x, y}, size) do
-    max_coord = size - 1
+  # -- Initial computation of the level 0 costs -------------------------------
 
-    cond do
-      x == 0 or x == size - 1 -> y == div(max_coord, 2)
-      y == 0 or y == size - 1 -> x == div(max_coord, 2)
-      true -> false
-    end
-  end
-
-  def deploy(rec, {data, grid_size}, getter) do
-    # exclusive max
-    emax = grid_size - 1
-
-    for x_slot <- 0..emax, y_slot <- 0..emax, reduce: %{} do
-      grid ->
-        id = Map.fetch!(rec, {x_slot, y_slot})
-        # returns recursive or mundane data depending on what we need
-        {rec, mun} = Map.fetch!(data, id)
-        sub_cells = getter.({rec, mun})
-
-        subs =
-          Map.new(sub_cells, fn {{x, y}, data} ->
-            xy = {x + x_slot * grid_size, y + y_slot * grid_size}
-            {xy, data}
-          end)
-
-        Map.merge(grid, subs)
-    end
-  end
+  # defp compute_costs_mundane({data, grid_size}) do
+  #   Map.new(data, fn {key, {rec, mon}} ->
+  #     IO.puts("deploying mundane #{key}")
+  #     {key, compute_costs_mundane_one({rec, mon}, {data, grid_size})}
+  #   end)
+  # end
+  #
+  # defp compute_costs_mundane_one({rec, _mon}, {data, grid_size}) do
+  #   deployed = deploy(rec, {data, grid_size}, fn {_rec, mun} -> mun end)
+  #   deployed_size = deployed_size(grid_size)
+  #   max_coord = max_coord(deployed_size)
+  #   middle_coord = middle_coord(deployed_size)
+  #
+  #   # The cells at any level only exit by center tiles on sides. This is by
+  #   # design in the puzzle. Puzzle is tailored to behave like this. Which
+  #   # means next cells is only entered by the middle, and the only valid entry
+  #   # point of the total gigantic maze is the center tile on the left, and
+  #   # exits on the center tile on the right.
+  #
+  #   # we have verified that first fully deployed root grid (size=25 in tests)
+  #   # only links centers of sides. So now we only look those.
+  #   #
+  #   # We will use the same assumption for higher levels though the code does
+  #   # not prove it (and never has... we just know)
+  #   west_xy = {0, middle_coord}
+  #   east_xy = {max_coord, middle_coord}
+  #   north_xy = {middle_coord, 0}
+  #   south_xy = {middle_coord, max_coord}
+  #
+  #   entrances = [{west_xy, :w}, {east_xy, :e}, {north_xy, :n}, {south_xy, :s}]
+  #
+  #   get_neighs = fn xy -> Grid.neighbors4(deployed, xy) end
+  #
+  #   search = fn {start_xy, _dir}, targets ->
+  #     reachable = Grid.bfs_reachable(start_xy, get_neighs)
+  #
+  #     for {xy, _dir} = node <- targets, Map.has_key?(reachable, xy), into: %{} do
+  #       {node, Map.fetch!(reachable, xy)}
+  #     end
+  #   end
+  #
+  #   link_entrances(entrances, search)
+  # end
+  #
+  # defp deployed_size(grid_size), do: grid_size ** 2
+  #
+  # defp deploy(rec, {data, grid_size}, getter) do
+  #   # exclusive max
+  #   emax = grid_size - 1
+  #
+  #   for x_slot <- 0..emax, y_slot <- 0..emax, reduce: %{} do
+  #     grid ->
+  #       id = Map.fetch!(rec, {x_slot, y_slot})
+  #       # returns recursive or mundane data depending on what we need
+  #       {rec, mun} = Map.fetch!(data, id)
+  #       sub_cells = getter.({rec, mun})
+  #
+  #       subs =
+  #         Map.new(sub_cells, fn {{x, y}, data} ->
+  #           xy = {x + x_slot * grid_size, y + y_slot * grid_size}
+  #           {xy, data}
+  #         end)
+  #
+  #       Map.merge(grid, subs)
+  #   end
+  # end
 end

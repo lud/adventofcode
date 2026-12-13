@@ -1,16 +1,15 @@
 defmodule AdventOfCode.Solutions.Y26.Day12Test do
-  alias AdventOfCode.Grid
   alias AdventOfCode.Solutions.Y26.Day12, as: Solution, warn: false
   alias AoC.Input, warn: false
   use ExUnit.Case, async: true
 
-  defp solve(input, part, args \\ []) do
+  defp solve(input, part, expansions) do
     problem =
       input
       |> Input.as_file()
       |> Solution.parse(part)
 
-    apply(Solution, part, [problem | args])
+    apply(Solution, part, [problem, expansions])
   end
 
   test "part one example" do
@@ -75,9 +74,9 @@ defmodule AdventOfCode.Solutions.Y26.Day12Test do
     ##.##
     """
 
-    assert 40 == solve(input, :part_one, [_expansions = 0])
-    assert 222 == solve(input, :part_one, [_expansions = 1])
-    # assert 19_472_200 == solve(input, :part_one)
+    assert 40 == solve(input, :part_one, 0)
+    assert 222 == solve(input, :part_one, 1)
+    # assert 19_472_200 == solve(input, :part_one,8)
   end
 
   @part_one_solution 907_931_040_455_146
