@@ -28,15 +28,16 @@ defmodule AdventOfCode.Solutions.Y26.Day08Test do
     assert {:ok, @part_one_solution} == AoC.run(2026, 8, :part_one)
   end
 
-  # test "part two example" do
-  #   input = ~S"""
-  #   Seed: abcde
-  #   Password start: 60
-  #   Password length: 8
-  #   """
+  @tag :skip
+  test "part two example" do
+    input = ~S"""
+    Seed: abcde
+    Password start: 60
+    Password length: 8
+    """
 
-  #   assert "edebcaac" == solve(input, :part_two)
-  # end
+    assert "edebcaac" == solve(input, :part_two)
+  end
 
   # @part_two_solution CHANGE_ME
   #

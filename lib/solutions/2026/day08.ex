@@ -15,27 +15,72 @@ defmodule AdventOfCode.Solutions.Y26.Day08 do
   end
 
   def part_one({seed, start, len}) do
-    loop(seed, start, len, 1)
+    solve({seed, start, len}, 0)
   end
 
-  def part_two({_seed, _start, _len}) do
-    "nope"
+  def part_two({seed, start, len}) do
+    solve({seed, start, len}, 100_000_000_000_000)
   end
 
-  defp loop(string, start, len, step) do
-    string = expand(string, step)
-    # for(<<chunk::size(5)-binary <- string>>, do: chunk) |> dbg()
+  defp solve({seed, start, len}, add) do
+    blocks = generate_positions({seed, start + add, len})
+    init_index = start - 1
 
-    if String.length(string) >= start + len - 1 do
-      String.slice(string, start - 1, len)
-    else
-      loop(string, start, len, step + 1)
-    end
+    Enum.join(
+      Enum.map(init_index..(init_index + len - 1), fn index ->
+        seed_index = resolve_index(index, blocks)
+        String.at(seed, seed_index)
+      end)
+    )
   end
 
-  defp expand(string, step) do
-    add = String.slice(string, step - 1, step)
+  # Generate positions of the string by tracking the previous positions.
+  #
+  # we want to generate positions so we have at least a letter covering
+  # start+len
+  defp generate_positions({seed, start, len}) do
+    size = 1
+    total_len = String.length(seed)
+    dest_block = {0, total_len, size}
+    target_len = start + len
+    generate_positions(total_len + size, target_len, [dest_block])
+  end
 
-    string <> String.reverse(add)
+  defp generate_positions(total_len, target_len, blocks) when total_len > target_len do
+    blocks
+  end
+
+  defp generate_positions(total_len, target_len, [prev_block | _] = blocks) do
+    {prev_start, prev_len, prev_size} = prev_block
+    size = prev_size + 1
+    block = {prev_start + 1, _append_index = total_len, size}
+    generate_positions(total_len + size, target_len, [block | blocks])
+  end
+
+  defp resolve_index(index, [{from, dest, len} = block | blocks]) when index in dest..(dest + len - 1)//1 do
+    index |> dbg()
+    block |> dbg()
+    index = translate_index(index, block)
+    resolve_index(index, blocks)
+  end
+
+  defp resolve_index(index, [{from, dest, len} = block | blocks]) when index < dest + len - 1 do
+    resolve_index(index, blocks)
+  end
+
+  defp resolve_index(index, []) do
+    index
+  end
+
+  defp translate_index(index, {from, dest, len}) do
+    offset = index - dest
+
+    # from block is "abcd" start, index 10..13, len is 4
+    # max index is `from + len - 1` = 10 + 4 - 1 → 13
+
+    # the block is reversed on copy so we need to apply this offset from the
+    # last index of the block
+    max_prev_index = from + len - 1
+    max_prev_index - offset
   end
 end
