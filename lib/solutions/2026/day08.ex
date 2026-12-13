@@ -24,7 +24,7 @@ defmodule AdventOfCode.Solutions.Y26.Day08 do
 
   defp solve({seed, start, len}, add) do
     blocks = generate_positions({seed, start + add, len})
-    init_index = start - 1
+    init_index = start - 1 + add
 
     Enum.join(
       Enum.map(init_index..(init_index + len - 1), fn index ->

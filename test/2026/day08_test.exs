@@ -28,7 +28,6 @@ defmodule AdventOfCode.Solutions.Y26.Day08Test do
     assert {:ok, @part_one_solution} == AoC.run(2026, 8, :part_one)
   end
 
-  @tag :skip
   test "part two example" do
     input = ~S"""
     Seed: abcde
@@ -39,9 +38,9 @@ defmodule AdventOfCode.Solutions.Y26.Day08Test do
     assert "edebcaac" == solve(input, :part_two)
   end
 
-  # @part_two_solution CHANGE_ME
-  #
-  # test "part two solution" do
-  #   assert {:ok, @part_two_solution} == AoC.run(2026, 8, :part_two)
-  # end
+  @part_two_solution "dppcsdpghwbsdpgc"
+
+  test "part two solution" do
+    assert {:ok, @part_two_solution} == AoC.run(2026, 8, :part_two)
+  end
 end
