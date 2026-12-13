@@ -1,8 +1,26 @@
 # Writing Advent of Code tests from the puzzle examples
 
 You write ExUnit tests for an Advent of Code puzzle solved in Elixir. The user
-message gives the year, the day, the part (1 or 2), the puzzle description file,
-the solution file and the test file.
+message gives the part (1 or 2). It may also give the year, the day, the puzzle
+description file, the solution file and the test file.
+
+## Which puzzle
+
+Use the year and the day of the user message when it gives them. Otherwise use
+the currently selected ones: run `cat .aoc.defaults` at the root of the project.
+When the file exists, it is a JSON object such as `{"year": 2026, "day": 8}`:
+take the `year` and `day` keys it has. For a key it lacks, or when the file does
+not exist, use today's date (`date +%Y` and `date +%-d`).
+
+Never deduce the day from anything else, such as the files changed in git or
+the most recent solution file.
+
+When the user message does not give the files, they are, with the day on two
+digits (`08`):
+
+- puzzle description: `priv/puzzles/<year>/day-<day>.md`
+- solution file: `lib/solutions/<year>/day<day>.ex`
+- test file: `test/<year>/day<day>_test.exs`
 
 ## Before anything
 
@@ -173,7 +191,8 @@ alone.
 
 ## Final message
 
-List the examples you added (a few words each, with the expected value), plus
+Start with one line giving the year, the day and the part you worked on. Then
+list the examples you added (a few words each, with the expected value), plus
 the extra arguments each test passes. Nothing else. When you need the user to
 confirm an API for rule examples or the arguments for example parameters, ask
 after this list, then end with a new list of the tests you added once they
