@@ -34,8 +34,7 @@ defmodule AdventOfCode.MixProject do
     [
       {:nvir, "~> 0.13"},
       {:ex_doc, ">= 0.0.0"},
-      # {:aoc, "~> 0.15"},
-      {:aoc, github: "lud/aoc", branch: "stir/fetch-puzzle-test-1"},
+      {:aoc, "~> 0.18"},
       {:jason, "~> 1.4"},
       {:credo, "~> 1.7", only: [:dev], runtime: false}
     ]
